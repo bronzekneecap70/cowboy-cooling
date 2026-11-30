@@ -13,6 +13,8 @@ public sealed class UserSettings
     public bool RodeoMode { get; set; } = true;
     public bool ShowMascot { get; set; } = true;
     public bool HolidayCostumes { get; set; } = true;
+    /// <summary>8-bit alert sounds. Off by default (owner rule).</summary>
+    public bool Sounds { get; set; }
     /// <summary>"windows" (follow Windows), "dark" or "light".</summary>
     public string ThemeMode { get; set; } = "windows";
     public bool WatchStrip { get; set; }

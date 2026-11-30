@@ -157,13 +157,19 @@ public partial class MainWindow : Window
                 {
                     _lastNotice[key] = now;
                     _tray.Notice("Danger: " + Label(p), $"{Label(p)} is at {Temperature.Format(t, _settings.Unit)}. Close heavy programs and check the fans.");
+                    if (_settings.Sounds) Sounds.Play(Sounds.Kind.Danger);
                 }
             }
         }
 
         _main = main;
         var worst = main.Count == 0 ? AlertLevel.Ok : main.Max(m => m.Level);
-        if (worst == AlertLevel.Ok && _worst >= AlertLevel.Hot) Corner.Say("All quiet in town again, partner.");
+        if (worst == AlertLevel.Ok && _worst >= AlertLevel.Hot)
+        {
+            Corner.Say("All quiet in town again, partner.");
+            if (_settings.Sounds) Sounds.Play(Sounds.Kind.AllClear);
+        }
+        else if (worst == AlertLevel.Hot && _worst < AlertLevel.Hot && _settings.Sounds) Sounds.Play(Sounds.Kind.Hot);
         _worst = worst;
         Corner.ShowLevel(worst);
 
@@ -639,7 +645,19 @@ public partial class MainWindow : Window
         var hc = new Button { Content = _settings.HolidayCostumes ? "Turn costumes off" : "Turn costumes on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
         hc.Click += (_, _) => { _settings.HolidayCostumes = !_settings.HolidayCostumes; _settings.Save(); HolidayCostume.Refresh(); RenderSelected(); };
         body.Children.Add(hc);
-        body.Children.Add(Views.Text("8-bit sounds come in a later version. They will be off by default.", 12, "MutedBrush"));
+        body.Children.Add(Views.Text("8-bit sounds", 15, "SandBrush", true));
+        body.Children.Add(Views.Text("A short 8-bit sound when a part gets Hot or reaches Danger, and when all is quiet again. Off by default.", 12, "MutedBrush"));
+        var sw = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var sb = new Button { Content = _settings.Sounds ? "Turn sounds off" : "Turn sounds on", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8) };
+        sb.Click += (_, _) => { _settings.Sounds = !_settings.Sounds; _settings.Save(); if (_settings.Sounds) Sounds.Play(Sounds.Kind.AllClear); RenderSelected(); };
+        sw.Children.Add(sb);
+        foreach (var (text, kind) in new[] { ("Play Hot", Sounds.Kind.Hot), ("Play Danger", Sounds.Kind.Danger) })
+        {
+            var t = new Button { Content = text, Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), ToolTip = "Plays the sound one time, so you know what it sounds like." };
+            t.Click += (_, _) => Sounds.Play(kind);
+            sw.Children.Add(t);
+        }
+        body.Children.Add(sw);
         return Views.Card(body);
     }
 
