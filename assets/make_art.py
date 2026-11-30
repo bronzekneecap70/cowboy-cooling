@@ -1,0 +1,265 @@
+"""Builds the Cowboy Cooling pixel art (original design): Deputy Degrees and his horse Chilly Filly.
+
+Outputs:
+  art_preview.png   both characters and their state frames side by side (preview, not in the app)
+  app.ico           icon for the .exe (Deputy's head on a dark tile)
+  ../src/CowboyCooling.App/Art/CowboyArt.cs   all frames as data for the app
+It also runs fetch_font.py, which downloads the UI font (fonts/, not in the repository).
+"""
+import os
+
+from PIL import Image
+
+import fetch_font
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+PAL = {  # Desert Night
+    "K": (14, 18, 30),      # outline (deep navy)
+    "S": (226, 178, 136),   # skin
+    "s": (186, 134, 98),    # skin shadow
+    "T": (201, 160, 106),   # hat and vest (tan)
+    "t": (150, 112, 70),    # tan shadow
+    "M": (110, 72, 44),     # mustache, belt, boots (brown)
+    "m": (78, 50, 32),      # brown shadow
+    "I": (127, 211, 230),   # ice blue (bandana, hat band, mane)
+    "i": (78, 159, 179),    # ice shadow
+    "C": (232, 236, 242),   # shirt
+    "c": (178, 190, 208),   # shirt shadow
+    "J": (82, 104, 150),    # jeans
+    "j": (58, 76, 116),     # jeans shadow
+    "G": (227, 192, 141),   # gold / sand (star, buckle, spurs)
+    "g": (190, 150, 92),    # gold shadow
+    "k": (34, 40, 58),      # eyes, chip core, hooves
+    "A": (150, 160, 178),   # temp gun body (grey)
+    "a": (104, 114, 134),   # gun shadow
+    "R": (224, 104, 124),   # laser dot (red)
+    "H": (206, 218, 232),   # horse coat (pale frost grey)
+    "h": (150, 168, 192),   # horse shadow
+    "W": (255, 255, 255),   # eye shine, frost
+    "D": (126, 200, 236),   # sweat drop
+    "P": (227, 150, 170),   # pink nose
+}
+
+
+class Canvas:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.g = [["."] * w for _ in range(h)]
+
+    def p(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.g[y][x] = c
+
+    def r(self, x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.p(x, y, c)
+
+    def outline(self):
+        out = [row[:] for row in self.g]
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.g[y][x] != ".":
+                    continue
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < self.w and 0 <= ny < self.h and self.g[ny][nx] not in ".DR":
+                        out[y][x] = "K"
+                        break
+        self.g = out
+
+    def image(self):
+        img = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
+        for y, row in enumerate(self.g):
+            for x, c in enumerate(row):
+                if c != ".":
+                    img.putpixel((x, y), PAL[c] + (255,))
+        return img
+
+
+def deputy(state="ok", bounce=0):
+    """Deputy Degrees, front view. state: ok | hot. bounce lifts the body 1 pixel (idle)."""
+    c = Canvas(36, 50)
+    b = -bounce
+    # ten-gallon hat: dented crown, wide curled brim
+    c.r(11, 3 + b, 24, 8 + b, "T")
+    c.r(11, 2 + b, 15, 2 + b, "T"); c.r(20, 2 + b, 24, 2 + b, "T")
+    c.r(23, 3 + b, 24, 8 + b, "t")
+    c.r(11, 7 + b, 24, 8 + b, "I")            # hat band
+    c.r(17, 6 + b, 18, 9 + b, "A"); c.p(17, 7 + b, "k"); c.p(18, 8 + b, "k")  # fan badge
+    c.r(5, 9 + b, 30, 10 + b, "T"); c.r(5, 10 + b, 30, 10 + b, "t")
+    c.p(4, 8 + b, "T"); c.p(31, 8 + b, "T")   # curled brim tips
+    if state == "ok":
+        c.p(8, 9 + b, "W"); c.p(12, 9 + b, "W"); c.p(25, 9 + b, "W")  # frost on the brim
+    # face
+    c.r(12, 11 + b, 23, 19 + b, "S")
+    c.r(12, 11 + b, 23, 11 + b, "s")          # hat shadow
+    c.r(23, 12 + b, 23, 19 + b, "s")
+    c.p(11, 14 + b, "S"); c.p(24, 14 + b, "S")  # ears
+    c.r(14, 14 + b, 15, 14 + b, "k"); c.r(20, 14 + b, 21, 14 + b, "k")
+    c.p(17, 16 + b, "s"); c.p(18, 16 + b, "s")  # nose
+    # horseshoe mustache
+    c.r(14, 17 + b, 21, 17 + b, "M")
+    c.r(14, 18 + b, 14, 19 + b, "M"); c.r(21, 18 + b, 21, 19 + b, "M")
+    c.r(16, 18 + b, 19, 18 + b, "m")
+    if state == "hot":
+        c.p(13, 12 + b, "D"); c.p(24, 12 + b, "D"); c.p(24, 13 + b, "D")  # sweat
+    # bandana
+    c.r(12, 20 + b, 23, 21 + b, "I"); c.r(15, 22 + b, 20, 22 + b, "I"); c.r(17, 23 + b, 18, 23 + b, "i")
+    # shirt and vest
+    c.r(11, 22 + b, 24, 35 + b, "C")
+    c.r(22, 22 + b, 24, 35 + b, "c")
+    c.r(11, 22 + b, 14, 35 + b, "T"); c.r(21, 22 + b, 24, 35 + b, "T"); c.r(24, 22 + b, 24, 35 + b, "t")
+    # star badge with a CPU chip in the middle
+    c.r(12, 25 + b, 14, 27 + b, "G"); c.p(13, 24 + b, "G"); c.p(13, 28 + b, "G")
+    c.p(11, 26 + b, "G"); c.p(15, 26 + b, "G"); c.p(13, 26 + b, "k")
+    # left arm hangs down
+    c.r(8, 22 + b, 10, 33 + b, "C"); c.r(8, 22 + b, 8, 33 + b, "c")
+    c.r(8, 34 + b, 10, 35 + b, "S")
+    # right arm holds the infrared temp gun
+    if state == "hot":   # gun raised and aimed
+        c.r(25, 22 + b, 27, 24 + b, "C"); c.r(27, 18 + b, 29, 23 + b, "C"); c.r(29, 18 + b, 29, 23 + b, "c")
+        c.r(27, 16 + b, 29, 17 + b, "S")
+        c.r(27, 13 + b, 33, 15 + b, "A"); c.r(27, 15 + b, 33, 15 + b, "a"); c.r(28, 16 + b, 29, 17 + b, "a")
+        c.p(34, 14 + b, "R"); c.p(35, 14 + b, "R")
+    else:                # gun in the holster on the hip
+        c.r(25, 22 + b, 27, 33 + b, "C"); c.r(27, 22 + b, 27, 33 + b, "c")
+        c.r(25, 34 + b, 27, 35 + b, "S")
+        c.r(25, 36 + b, 28, 38 + b, "M"); c.r(26, 35 + b, 29, 36 + b, "A"); c.p(30, 35 + b, "R")
+    # belt and buckle
+    c.r(11, 36 + b, 24, 37 + b, "M"); c.r(16, 36 + b, 19, 37 + b, "G"); c.r(17, 36 + b, 18, 37 + b, "g")
+    # fan-cable lasso on the left hip
+    for (x, y) in ((4, 36), (5, 35), (6, 35), (7, 36), (8, 37), (8, 38), (7, 39), (6, 40), (5, 40), (4, 39), (3, 38), (3, 37)):
+        c.p(x, y + b, "G")
+    c.p(9, 37 + b, "I"); c.p(10, 37 + b, "I")  # cable plug
+    # jeans and boots (legs stay on the ground when he bounces)
+    c.r(11, 38, 16, 44, "J"); c.r(19, 38, 24, 44, "J"); c.r(16, 38, 16, 44, "j"); c.r(24, 38, 24, 44, "j")
+    if bounce == 0:
+        c.r(17, 38, 18, 39, "J")
+    c.r(10, 45, 16, 47, "M"); c.r(19, 45, 25, 47, "M"); c.r(10, 47, 16, 47, "m"); c.r(19, 47, 25, 47, "m")
+    c.p(9, 46, "G"); c.p(26, 46, "G")          # spurs
+    c.outline()
+    return c
+
+
+def filly(state="ok", tail=0):
+    """Chilly Filly, side view facing left. state: ok | hot (ears up, hoof stamp). tail swings 0/1."""
+    c = Canvas(52, 42)
+    # body
+    c.r(14, 15, 38, 27, "H")
+    c.r(13, 17, 13, 25, "H"); c.r(39, 16, 39, 26, "H")
+    c.r(14, 25, 38, 27, "h")
+    for x in (18, 24, 30, 35):             # frosty dapples
+        c.p(x, 19, "h"); c.p(x + 2, 22, "h")
+    # neck and head
+    for i, y in enumerate(range(6, 18)):
+        c.r(8 + i // 3, y, 16 + i // 3, y, "H")
+    c.r(2, 4, 12, 11, "H")
+    c.r(1, 8, 6, 12, "h"); c.p(2, 9, "P"); c.p(2, 11, "k")   # muzzle, nostril
+    c.r(1, 12, 5, 12, "h")
+    c.p(7, 6, "k"); c.p(6, 6, "W")         # eye with shine
+    ear_y = 0 if state == "hot" else 1
+    c.r(9, ear_y, 10, 3, "H"); c.p(9, ear_y + 1, "P")
+    # ice-blue mane
+    for y in range(3, 15):
+        x = 11 + (y - 3) // 2
+        c.r(x, y, x + 2, y, "I")
+        c.p(x + 2, y, "i")
+    c.r(11, 2, 13, 4, "I")                 # forelock
+    # saddle blanket and saddle
+    c.r(20, 12, 31, 20, "I"); c.r(20, 20, 31, 20, "G"); c.r(20, 12, 20, 20, "G"); c.r(31, 12, 31, 20, "G")
+    c.r(22, 10, 30, 13, "M"); c.r(22, 13, 30, 13, "m"); c.r(22, 7, 23, 9, "M")  # saddle + horn
+    c.r(25, 14, 26, 23, "m"); c.r(24, 23, 27, 24, "G")                         # stirrup
+    # legs and hooves
+    front_lift = 2 if state == "hot" else 0
+    for x0, lift in ((15, front_lift), (19, 0), (32, 0), (36, 0)):
+        c.r(x0, 28, x0 + 2, 36 - lift, "H"); c.r(x0 + 2, 28, x0 + 2, 36 - lift, "h")
+        c.r(x0, 37 - lift, x0 + 2, 38 - lift, "k")
+    # flowing ice tail
+    sw = tail
+    for i, y in enumerate(range(15, 33)):
+        x = 40 + min(i, 6) // 2 + (sw if i > 8 else 0)
+        c.r(x, y, x + 2, y, "I"); c.p(x + 2, y, "i")
+    c.outline()
+    return c
+
+
+def preview():
+    frames = [
+        ("Deputy OK", deputy("ok").image()),
+        ("Deputy idle", deputy("ok", bounce=1).image()),
+        ("Deputy HOT", deputy("hot").image()),
+        ("Filly OK", filly("ok").image()),
+        ("Filly tail", filly("ok", tail=1).image()),
+        ("Filly HOT", filly("hot").image()),
+    ]
+    scale, pad = 6, 24
+    wsum = sum(f.width * scale + pad for _, f in frames) + pad
+    hmax = max(f.height for _, f in frames) * scale + pad * 2 + 18
+    sheet = Image.new("RGB", (wsum, hmax), (18, 24, 38))
+    ground = hmax - pad - 6
+    x = pad
+    for _, f in frames:
+        big = f.resize((f.width * scale, f.height * scale), Image.NEAREST)
+        sheet.paste(big, (x, ground - big.height), big)
+        x += big.width + pad
+    for gx in range(0, wsum):                     # sand ground line
+        for gy in range(ground, ground + 4):
+            sheet.putpixel((gx, gy), (227, 192, 141) if (gx // 6) % 2 == 0 else (190, 150, 92))
+    sheet.save(os.path.join(HERE, "art_preview.png"))
+
+
+FRAMES = {
+    "deputy_ok": lambda: deputy("ok"),
+    "deputy_idle": lambda: deputy("ok", bounce=1),
+    "deputy_hot": lambda: deputy("hot"),
+    "filly_ok": lambda: filly("ok"),
+    "filly_tail": lambda: filly("ok", tail=1),
+    "filly_hot": lambda: filly("hot"),
+}
+
+
+def write_cs():
+    used = sorted({ch for f in FRAMES.values() for row in f().g for ch in row if ch != "."})
+    out = ["// <auto-generated> by assets/make_art.py. Do not edit by hand. </auto-generated>",
+           "namespace CowboyCooling.App.Art;", "",
+           "/// <summary>Deputy Degrees and Chilly Filly. '.' is transparent; other characters map to Colors.</summary>",
+           "public static class CowboyArt", "{",
+           "    public static readonly IReadOnlyDictionary<string, string[]> Frames = new Dictionary<string, string[]>", "    {"]
+    for name, make in FRAMES.items():
+        out.append(f'        ["{name}"] = new[]')
+        out.append("        {")
+        for row in make().g:
+            out.append(f'            "{"".join(row)}",')
+        out.append("        },")
+    out += ["    };", "", "    public static readonly IReadOnlyDictionary<char, uint> Colors = new Dictionary<char, uint>", "    {"]
+    for ch in used:
+        r, g, b = PAL[ch]
+        out.append(f"        ['{ch}'] = 0x{r:02X}{g:02X}{b:02X},")
+    out += ["    };", "}", ""]
+    path = os.path.join(HERE, "..", "src", "CowboyCooling.App", "Art", "CowboyArt.cs")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out))
+
+
+def write_icon():
+    head = deputy("ok").image().crop((2, 0, 34, 32))      # hat and face
+    tile = Image.new("RGBA", (36, 36), (0, 0, 0, 0))
+    for y in range(36):
+        for x in range(36):
+            corner = min(x, 35 - x) + min(y, 35 - y)
+            if corner >= 3:
+                tile.putpixel((x, y), (30, 42, 64, 255))
+    tile.paste(head, (2, 3), head)
+    sizes = [16, 24, 32, 48, 64, 128, 256]
+    big = tile.resize((288, 288), Image.NEAREST)
+    big.save(os.path.join(HERE, "app.ico"), sizes=[(s, s) for s in sizes])
+
+
+if __name__ == "__main__":
+    fetch_font.fetch()
+    preview()
+    write_cs()
+    write_icon()

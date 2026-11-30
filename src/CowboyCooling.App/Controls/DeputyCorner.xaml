@@ -1,0 +1,51 @@
+<UserControl x:Class="CowboyCooling.App.Controls.DeputyCorner"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:CowboyCooling.App.Controls"
+             Focusable="False">
+
+    <!-- Deputy Degrees and Chilly Filly in the bottom-right corner, with an 8-bit speech bubble above Deputy. -->
+    <StackPanel x:Name="Root" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+        <StackPanel.RenderTransform>
+            <TranslateTransform x:Name="Ride" X="0"/>
+        </StackPanel.RenderTransform>
+
+        <Grid x:Name="Bubble" HorizontalAlignment="Right" RenderTransformOrigin="0.85,1" Visibility="Collapsed" IsHitTestVisible="False">
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="BubbleScale" ScaleX="1" ScaleY="1"/>
+            </Grid.RenderTransform>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 8-bit frame: ice outer line, dark inner line, square corners with the corner pixel cut out -->
+            <Border Grid.Row="0" BorderBrush="{StaticResource AccentBrush}" BorderThickness="3" SnapsToDevicePixels="True">
+                <Border BorderBrush="{StaticResource OutlineBrush}" BorderThickness="3" Background="{StaticResource BubbleBrush}" Padding="12,10" SnapsToDevicePixels="True">
+                    <c:PixelText x:Name="BubbleText" PixelSize="2" Foreground="{StaticResource OutlineBrush}" Width="240"/>
+                </Border>
+            </Border>
+            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{StaticResource BgBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{StaticResource BgBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{StaticResource BgBrush}" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{StaticResource BgBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+
+            <!-- Stair-step tail that points down to Deputy's hat -->
+            <Canvas Grid.Row="1" Width="18" Height="12" HorizontalAlignment="Right" Margin="0,-3,44,0" SnapsToDevicePixels="True">
+                <Rectangle Canvas.Left="0" Canvas.Top="0" Width="18" Height="3" Fill="{StaticResource OutlineBrush}"/>
+                <Rectangle Canvas.Left="3" Canvas.Top="0" Width="12" Height="3" Fill="{StaticResource BubbleBrush}"/>
+                <Rectangle Canvas.Left="3" Canvas.Top="3" Width="12" Height="3" Fill="{StaticResource OutlineBrush}"/>
+                <Rectangle Canvas.Left="6" Canvas.Top="3" Width="6" Height="3" Fill="{StaticResource BubbleBrush}"/>
+                <Rectangle Canvas.Left="6" Canvas.Top="6" Width="6" Height="3" Fill="{StaticResource OutlineBrush}"/>
+                <Rectangle Canvas.Left="9" Canvas.Top="9" Width="3" Height="3" Fill="{StaticResource AccentBrush}"/>
+            </Canvas>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,8,0">
+            <c:PixelSprite x:Name="Filly" Frame="filly_ok" Scale="3" VerticalAlignment="Bottom" Margin="0,0,6,0"
+                           Cursor="Hand" ToolTip="Chilly Filly, Deputy's horse. Click her."/>
+            <c:PixelSprite x:Name="Deputy" Frame="deputy_ok" Scale="3" VerticalAlignment="Bottom"
+                           Cursor="Hand" ToolTip="Deputy Degrees. Click him for a new saying."/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

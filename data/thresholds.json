@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "General starting lines in degrees C. The real safe limit depends on the part model. The user can change every line in Settings.",
+  "sensors": {
+    "cpu": { "label": "CPU package", "lines": { "warm": 75, "hot": 85, "danger": 95 }, "fromPartLimit": { "warm": 25, "hot": 15, "danger": 5 } },
+    "gpu": { "label": "Graphics card core", "lines": { "warm": 75, "hot": 83, "danger": 90 } },
+    "gpuHotSpot": { "label": "Graphics card hot spot", "lines": { "warm": 90, "hot": 98, "danger": 105 } },
+    "gpuMemory": { "label": "Graphics card memory", "lines": { "warm": 90, "hot": 98, "danger": 105 } },
+    "nvme": { "label": "NVMe SSD", "lines": { "warm": 60, "hot": 70, "danger": 80 } },
+    "hdd": { "label": "Hard disk", "lines": { "warm": 45, "hot": 50, "danger": 55 } },
+    "board": { "label": "Motherboard / VRM", "lines": { "warm": 85, "hot": 95, "danger": 105 } }
+  }
+}

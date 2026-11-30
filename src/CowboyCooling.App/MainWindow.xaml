@@ -1,0 +1,64 @@
+<Window x:Class="CowboyCooling.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:CowboyCooling.App.Controls"
+        Title="Cowboy Cooling" Width="1180" Height="780" MinWidth="900" MinHeight="620"
+        Background="{StaticResource BgBrush}" Icon="pack://application:,,,/Assets/app.ico"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar: 7 tabs -->
+        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="18,20,18,16">
+                    <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="22"/>
+                    <TextBlock Text="Keep it cool, partner." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="18,8,18,14"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="Nav"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Content: page title, subtabs, and a bottom row for Deputy (he never covers buttons). -->
+        <Grid Grid.Column="1" Margin="28,20,20,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                <TextBlock x:Name="PageTitle" Style="{StaticResource TitleText}" FontSize="28"/>
+                <TextBlock x:Name="PageWestern" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,2,0,0"/>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <TabControl x:Name="SubTabs"/>
+            </ScrollViewer>
+
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Bottom" Margin="0,0,16,8" Padding="12,8">
+                    <WrapPanel>
+                        <TextBlock Text="Town status: " Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                        <Border Background="{StaticResource OkBrush}" CornerRadius="9" Padding="10,2" Margin="4,0,0,0"
+                                ToolTip="All parts are at a normal temperature. (Sensor reading comes in Part 2.)">
+                            <TextBlock Text="OK" Foreground="{StaticResource OnAccentBrush}" FontWeight="SemiBold"/>
+                        </Border>
+                        <TextBlock Text="  No sensors are read yet. This is the program frame." Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                    </WrapPanel>
+                </Border>
+                <c:DeputyCorner x:Name="Corner" Grid.Column="1"/>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
