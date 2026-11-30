@@ -7,7 +7,8 @@ var tests = typeof(Tests).GetMethods(BindingFlags.Public | BindingFlags.Static)
     .Concat(typeof(PartTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
     .Concat(typeof(FontTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
     .Concat(typeof(HistoryTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
-    .Concat(typeof(HolidayTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
+    .Concat(typeof(HolidayTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
+    .Concat(typeof(CheckupTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
 var failed = 0;
 foreach (var t in tests)
 {
@@ -332,3 +333,41 @@ static class HolidayTests
     }
 }
 
+
+static class CheckupTests
+{
+    static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+    static readonly CowboyCooling.Core.Alerts.ThresholdSet L = new(70, 85, 95);
+
+    static CowboyCooling.Core.Checkup.CheckPart Part(string kind, double temp, double load, CowboyCooling.Core.Alerts.AlertLevel level) =>
+        new(new CowboyCooling.Core.Sensors.MainPart("p" + kind, kind == "gpu" ? CowboyCooling.Core.Sensors.PartType.Gpu : CowboyCooling.Core.Sensors.PartType.Cpu, "Part", kind, "T", temp, load, null), level, L);
+
+    static CowboyCooling.Core.Sensors.SensorReading Fan(CowboyCooling.Core.Sensors.PartType part, double rpm) =>
+        new("f", part, "Board", "fan1", CowboyCooling.Core.Sensors.ValueType.Fan, "Fan #1", rpm, rpm, rpm);
+
+    public static void AllClearWhenCool()
+    {
+        var f = CowboyCooling.Core.Checkup.CoolingCheckup.Run(new[] { Part("cpu", 45, 5, CowboyCooling.Core.Alerts.AlertLevel.Ok) }, new[] { Fan(CowboyCooling.Core.Sensors.PartType.Motherboard, 0) });
+        Check(f.Count == 1 && f[0].Level == CowboyCooling.Core.Checkup.FindingLevel.Tip, "only the all-clear tip (stopped fan ignored when all is cool)");
+    }
+
+    public static void HotIdleCpuAndStoppedFan()
+    {
+        var f = CowboyCooling.Core.Checkup.CoolingCheckup.Run(new[] { Part("cpu", 80, 5, CowboyCooling.Core.Alerts.AlertLevel.Warm) }, new[] { Fan(CowboyCooling.Core.Sensors.PartType.Motherboard, 0) });
+        Check(f.Any(x => x.Title.StartsWith("Fan stopped")), "stopped fan found");
+        Check(f.Any(x => x.Title.Contains("not busy")), "hot idle CPU found");
+    }
+
+    public static void GpuZeroRpmIsNormalWhenCool()
+    {
+        var f = CowboyCooling.Core.Checkup.CoolingCheckup.Run(new[] { Part("gpu", 40, 2, CowboyCooling.Core.Alerts.AlertLevel.Ok), Part("cpu", 80, 5, CowboyCooling.Core.Alerts.AlertLevel.Warm) },
+            new[] { Fan(CowboyCooling.Core.Sensors.PartType.Gpu, 0) });
+        Check(!f.Any(x => x.Title.StartsWith("Fan stopped")), "GPU zero-RPM mode is not a problem");
+    }
+
+    public static void DangerComesFirst()
+    {
+        var f = CowboyCooling.Core.Checkup.CoolingCheckup.Run(new[] { Part("gpu", 97, 99, CowboyCooling.Core.Alerts.AlertLevel.Danger) }, System.Array.Empty<CowboyCooling.Core.Sensors.SensorReading>());
+        Check(f[0].Level == CowboyCooling.Core.Checkup.FindingLevel.Urgent, "Danger first");
+    }
+}

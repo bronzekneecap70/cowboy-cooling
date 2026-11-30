@@ -352,6 +352,7 @@ public partial class MainWindow : Window
         ("All sensors", _) => AllSensors(sub.Name),
         ("Alerts", "Active now") => ActiveAlerts(),
         ("Alerts", "Past alerts") => PastAlerts(),
+        ("Alerts", "Fix my cooling") => FixMyCooling(),
         ("Dashboard", "Last rodeo") => _rodeos.Count == 0 ? RodeoEmpty() : RodeoCard(_rodeos[0]),
         ("History", "Last hour") => HistoryView(k => _hist.LastHour(k, DateTime.Now), "HH:mm"),
         ("History", "Today") => HistoryView(k => _hist.Today(k, DateTime.Now), "HH:mm"),
@@ -463,6 +464,37 @@ public partial class MainWindow : Window
             panel.Children.Add(Views.Card(body));
         }
         return panel.Children.Count == 0 ? Waiting() : panel;
+    }
+
+    /// <summary>The cooling checkup: problems found now, each with why and the steps to fix it by hand.</summary>
+    private UIElement FixMyCooling()
+    {
+        if (_main.Count == 0) return Waiting();
+        var parts = _main.Select(m => new CowboyCooling.Core.Checkup.CheckPart(m.Part, m.Level, m.Lines.Lines)).ToList();
+        var findings = CowboyCooling.Core.Checkup.CoolingCheckup.Run(parts, _readings, c => Temperature.Format(c, _settings.Unit));
+        var panel = new StackPanel();
+        panel.Children.Add(Views.Note("I look at the values now and give steps that you do by hand. I change nothing on your PC. Check again while a game runs: most problems show up under load."));
+        foreach (var f in findings)
+        {
+            var body = new StackPanel();
+            var (word, brush, tip) = f.Level switch
+            {
+                CowboyCooling.Core.Checkup.FindingLevel.Urgent => ("Act now", "DangerBrush", "Do these steps now. A part is at its Danger line."),
+                CowboyCooling.Core.Checkup.FindingLevel.Check => ("Check this", "WarmBrush", "Not an emergency. Do these steps when you can."),
+                _ => ("Tip", "OkBrush", "Good habits that keep a PC cool."),
+            };
+            body.Children.Add(new WrapPanel { Children = { Views.Tag(word, Views.Res(brush), Views.Res("OnAccentBrush"), tip) } });
+            body.Children.Add(Views.Text(f.Title, 16, "SandBrush", true));
+            body.Children.Add(Views.Text(f.Why, 13, "MutedBrush"));
+            for (var i = 0; i < f.Steps.Count; i++)
+            {
+                var step = Views.Text($"{i + 1}. {f.Steps[i]}", 13);
+                step.Margin = new Thickness(0, 4, 0, 0);
+                body.Children.Add(step);
+            }
+            panel.Children.Add(Views.Card(body));
+        }
+        return panel;
     }
 
     private UIElement ActiveAlerts()
