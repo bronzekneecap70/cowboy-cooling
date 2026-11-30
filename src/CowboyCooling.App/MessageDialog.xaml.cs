@@ -24,6 +24,32 @@ public partial class MessageDialog : Window
         return d.ShowDialog() == true;
     }
 
+    /// <summary>A question with several buttons, in the given order. Returns the index of the button, or -1 (Esc or closed).</summary>
+    public static int Choose(Window? owner, string title, string body, params string[] buttons)
+    {
+        var d = Create(owner, title, body);
+        d.Buttons.Children.Clear();
+        var result = -1;
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            var index = i;
+            var b = new System.Windows.Controls.Button
+            {
+                Content = buttons[i],
+                Style = (Style)d.FindResource(i == 0 ? "MainButton" : "GhostButton"),
+                MinWidth = 80,
+                Margin = new Thickness(0, 0, 8, 8),
+                IsDefault = i == 0,
+                IsCancel = i == buttons.Length - 1,
+            };
+            b.Click += (_, _) => { result = index; d.DialogResult = true; };
+            d.Buttons.Children.Add(b);
+        }
+        d.Buttons.HorizontalAlignment = HorizontalAlignment.Left;
+        d.ShowDialog();
+        return result;
+    }
+
     private static MessageDialog Create(Window? owner, string title, string body)
     {
         var d = new MessageDialog();

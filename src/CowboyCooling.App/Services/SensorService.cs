@@ -6,10 +6,15 @@ using ValueType = CowboyCooling.Core.Sensors.ValueType;
 namespace CowboyCooling.App.Services;
 
 /// <summary>
-/// Reads the PC's sensors with LibreHardwareMonitor. READ ONLY: it never sets a fan, clock or voltage.
+/// Reads the PC's sensors with LibreHardwareMonitor. It never sets a clock or voltage. It sets fan speeds
+/// only through <see cref="SetFan"/>, which the program calls only after the user clicked Yes (owner rule 2026-11-30),
+/// and <see cref="ReleaseFans"/> gives every fan back to the BIOS (automatic) control.
 /// Without admin rights, Windows does not let the library read the CPU temperature and most motherboard
 /// sensors; the graphics card and the drives work without admin.
 /// </summary>
+/// <summary>A fan that the program may control. Percent is the speed now; Controlled is true while the program sets it.</summary>
+public sealed record FanInfo(string Id, string Name, PartType Part, string PartName, double? Percent, double? Rpm, bool Supported, bool Controlled);
+
 public sealed class SensorService : IDisposable
 {
     private readonly Computer _computer = new()
@@ -67,6 +72,83 @@ public sealed class SensorService : IDisposable
         }
     }
 
+    // ---------- Fan control ----------
+
+    private readonly HashSet<string> _touched = new();
+
+    /// <summary>Every fan that the library can control (sensor type "Control"), with its speed and RPM.</summary>
+    public IReadOnlyList<FanInfo> Fans()
+    {
+        var list = new List<FanInfo>();
+        lock (_lock)
+        {
+            if (!_open) return list;
+            foreach (var hw in _computer.Hardware) CollectFans(hw, Map(hw.HardwareType), hw.Name, list);
+        }
+        return list;
+    }
+
+    private void CollectFans(IHardware hw, PartType part, string partName, List<FanInfo> list)
+    {
+        foreach (var s in hw.Sensors.Where(s => s.SensorType == SensorType.Control))
+        {
+            var rpm = hw.Sensors.FirstOrDefault(f => f.SensorType == SensorType.Fan && f.Index == s.Index);
+            var supported = s.Control is { } c && c.MaxSoftwareValue > c.MinSoftwareValue;
+            var name = rpm?.Name ?? s.Name;
+            list.Add(new FanInfo(s.Identifier.ToString(), name, part, partName, Valid(s.Value), rpm is null ? null : Valid(rpm.Value),
+                supported, s.Control?.ControlMode == ControlMode.Software && _touched.Contains(s.Identifier.ToString())));
+        }
+        foreach (var sub in hw.SubHardware) CollectFans(sub, part, partName, list);
+    }
+
+    private ISensor? FindControl(string id)
+    {
+        IEnumerable<IHardware> All(IHardware h) => new[] { h }.Concat(h.SubHardware.SelectMany(All));
+        return _computer.Hardware.SelectMany(All).SelectMany(h => h.Sensors)
+            .FirstOrDefault(s => s.SensorType == SensorType.Control && s.Identifier.ToString() == id);
+    }
+
+    /// <summary>Sets one fan to a speed in %. Only call after the user agreed. Returns false if the fan cannot be set.</summary>
+    public bool SetFan(string id, double percent)
+    {
+        lock (_lock)
+        {
+            if (!_open || FindControl(id)?.Control is not { } c) return false;
+            try
+            {
+                c.SetSoftware((float)Math.Clamp(percent, c.MinSoftwareValue, c.MaxSoftwareValue));
+                _touched.Add(id);
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+    }
+
+    /// <summary>Gives one fan back to the BIOS (automatic) control.</summary>
+    public void ReleaseFan(string id)
+    {
+        lock (_lock)
+        {
+            if (!_open) return;
+            try { FindControl(id)?.Control?.SetDefault(); } catch (Exception) { }
+            _touched.Remove(id);
+        }
+    }
+
+    /// <summary>Gives every fan that the program changed back to the BIOS. Safe to call many times (close, crash, log off).</summary>
+    public void ReleaseFans()
+    {
+        lock (_lock)
+        {
+            if (!_open) return;
+            foreach (var id in _touched.ToList())
+                try { FindControl(id)?.Control?.SetDefault(); } catch (Exception) { }
+            _touched.Clear();
+        }
+    }
+
+    public bool AnyFanChanged { get { lock (_lock) return _touched.Count > 0; } }
+
     private static void Collect(IHardware hw, PartType part, string partName, string partId, List<SensorReading> list)
     {
         hw.Update();
@@ -110,7 +192,13 @@ public sealed class SensorService : IDisposable
     {
         lock (_lock)
         {
-            if (_open) _computer.Close();
+            if (_open)
+            {
+                foreach (var id in _touched.ToList())
+                    try { FindControl(id)?.Control?.SetDefault(); } catch (Exception) { }
+                _touched.Clear();
+                _computer.Close();
+            }
             _open = false;
         }
     }

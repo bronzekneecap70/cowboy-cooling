@@ -8,7 +8,8 @@ var tests = typeof(Tests).GetMethods(BindingFlags.Public | BindingFlags.Static)
     .Concat(typeof(FontTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
     .Concat(typeof(HistoryTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
     .Concat(typeof(HolidayTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
-    .Concat(typeof(CheckupTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
+    .Concat(typeof(CheckupTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
+    .Concat(typeof(FanTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
 var failed = 0;
 foreach (var t in tests)
 {
@@ -380,5 +381,30 @@ static class CheckupTests
     {
         var f = CowboyCooling.Core.Checkup.CoolingCheckup.Run(new[] { Part("gpu", 97, 99, CowboyCooling.Core.Alerts.AlertLevel.Danger) }, System.Array.Empty<CowboyCooling.Core.Sensors.SensorReading>());
         Check(f[0].Level == CowboyCooling.Core.Checkup.FindingLevel.Urgent, "Danger first");
+    }
+}
+
+static class FanTests
+{
+    static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+
+    public static void CurveInterpolates()
+    {
+        var c = CowboyCooling.Core.Fans.FanPresets.Balanced;
+        Check(c.At(20) == 35, "below first point");
+        Check(c.At(65) == 60, "between 60 and 70");
+        Check(c.At(95) == 100, "above last point");
+        foreach (var (_, curve, _) in CowboyCooling.Core.Fans.FanPresets.All) Check(curve.IsValid(), "presets are valid");
+    }
+
+    public static void SafetyRules()
+    {
+        var quiet = CowboyCooling.Core.Fans.FanPresets.Quiet;
+        Check(CowboyCooling.Core.Fans.FanSafety.Target(quiet, 20, AlertLevel.Ok, "Fan #1") == 30, "never under 30 %");
+        Check(CowboyCooling.Core.Fans.FanSafety.Target(quiet, 20, AlertLevel.Ok, "Pump") == 70, "pump never under 70 %");
+        Check(CowboyCooling.Core.Fans.FanSafety.Target(quiet, 50, AlertLevel.Hot, "Fan #1") == 100, "full speed when Hot");
+        Check(!new CowboyCooling.Core.Fans.FanCurve(new[] { new CowboyCooling.Core.Fans.FanPoint(40, 60), new CowboyCooling.Core.Fans.FanPoint(60, 40) }).IsValid(), "speed may not go down as temp goes up");
+        Check(!CowboyCooling.Core.Fans.FanSafety.ShouldWrite(50, 51), "small change is not written");
+        Check(CowboyCooling.Core.Fans.FanSafety.ShouldWrite(50, 53), "bigger change is written");
     }
 }

@@ -17,11 +17,18 @@ public sealed class Tray : IDisposable
             using (var s = info.Stream) _icon.Icon = new System.Drawing.Icon(s);
         _icon.Text = "Cowboy Cooling";
         _icon.Visible = true;
-        _icon.DoubleClick += (_, _) =>
-        {
-            if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
-            window.Activate();
-        };
+        _icon.DoubleClick += (_, _) => Open(window);
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Open Cowboy Cooling", null, (_, _) => Open(window));
+        menu.Items.Add("Exit", null, (_, _) => window.Close());
+        _icon.ContextMenuStrip = menu;
+    }
+
+    private static void Open(Window window)
+    {
+        window.Show();
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Activate();
     }
 
     public void Update(AlertLevel level, string text) => _icon.Text = text.Length > 63 ? text[..63] : text;

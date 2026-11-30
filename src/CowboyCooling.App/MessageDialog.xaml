@@ -6,7 +6,7 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         Foreground="{DynamicResource TextBrush}">
-    <!-- Simple themed pop-up (OK, or Yes and No). Grows to fit its text. Not animated. -->
+    <!-- Simple themed pop-up (OK, Yes and No, or a list of choices). Grows to fit its text. Not animated. -->
     <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="10" Margin="12">
         <Border.Effect>
             <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.55" Color="Black"/>
@@ -17,7 +17,7 @@
                 <TextBlock x:Name="TitleText" Margin="10,0,0,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </StackPanel>
             <TextBlock x:Name="BodyText" Margin="0,12,0,0" FontSize="13"/>
-            <WrapPanel HorizontalAlignment="Right" Margin="0,16,0,0">
+            <WrapPanel x:Name="Buttons" HorizontalAlignment="Right" Margin="0,16,0,0">
                 <Button x:Name="NoButton" Content="No" IsCancel="True" Click="OnNo" Style="{StaticResource GhostButton}" MinWidth="80" Margin="0,0,8,0" Visibility="Collapsed"/>
                 <Button x:Name="OkButton" Content="OK" IsDefault="True" Click="OnOk" Style="{StaticResource MainButton}" MinWidth="80"/>
             </WrapPanel>

@@ -63,6 +63,7 @@ public partial class MainWindow : Window
         HolidayCostume.Start(() => _settings.HolidayCostumes);
         OnHoliday();
         Closing += (_, _) => _closing = true;
+        InitFans();
         Closed += (_, _) =>
         {
             _timer.Stop(); _gameTimer.Stop(); _saveTimer.Stop();
@@ -180,6 +181,7 @@ public partial class MainWindow : Window
         SetStatus(worst, text);
         _tray.Update(worst, "Cowboy Cooling: " + text);
         RenderSelected(fromTick: true);
+        DriveFans();
         _strip?.Show(main.Where(m => m.Part.TempC is not null).Select(m => (Label(m.Part), m.Part.TempC!.Value, m.Level)).ToList(), _settings.Unit);
     }
 
@@ -431,7 +433,8 @@ public partial class MainWindow : Window
         if (type is null) // Fans: every fan sensor
         {
             var fans = _readings.Where(r => r.Type == ValueType.Fan).ToList();
-            if (fans.Count == 0) return Views.Note("No fan reports its speed. Many fans are not connected to a sensor, or I need admin rights to read the motherboard (Settings > About).");
+            if (fans.Count == 0 && _sensors.Fans().Count == 0) return Views.Note("No fan reports its speed. Many fans are not connected to a sensor, or I need admin rights to read the motherboard (Settings > About).");
+            panel.Children.Add(FanControlCard());
             panel.Children.Add(Views.Card(Views.SensorTable(fans, _settings.Unit)));
             return panel;
         }
@@ -500,6 +503,7 @@ public partial class MainWindow : Window
             }
             panel.Children.Add(Views.Card(body));
         }
+        if (FanSuggestionCard() is { } fanCard) panel.Children.Insert(1, fanCard);
         return panel;
     }
 
