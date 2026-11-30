@@ -42,22 +42,20 @@
         </Border>
 
         <!-- Content: page title, subtabs, and a bottom row for Deputy (he never covers buttons). -->
-        <Rectangle Grid.Column="1" IsHitTestVisible="False" Opacity="{DynamicResource PlankOpacity}">
-            <Rectangle.Fill>
-                <DrawingBrush TileMode="Tile" Viewport="0,0,240,36" ViewportUnits="Absolute" Stretch="None">
-                    <DrawingBrush.Drawing>
-                        <GeometryDrawing Brush="{DynamicResource LineBrush}">
-                            <GeometryDrawing.Geometry>
-                                <GeometryGroup>
-                                    <RectangleGeometry Rect="0,35,240,1"/>
-                                    <RectangleGeometry Rect="160,0,1,35"/>
-                                </GeometryGroup>
-                            </GeometryDrawing.Geometry>
-                        </GeometryDrawing>
-                    </DrawingBrush.Drawing>
-                </DrawingBrush>
-            </Rectangle.Fill>
-        </Rectangle>
+        <!-- Setting sun behind the mesas, to the left of Deputy. -->
+        <Grid Grid.Column="1" Width="150" Height="150" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,330,10" IsHitTestVisible="False">
+            <Ellipse Fill="{DynamicResource PeachBrush}" Opacity="0.15" Margin="-24"/>
+            <Grid>
+                <Grid.Clip><EllipseGeometry Center="75,75" RadiusX="75" RadiusY="75"/></Grid.Clip>
+                <Rectangle Fill="{DynamicResource PeachBrush}"/>
+                <Rectangle Fill="{DynamicResource SandBrush}" Height="6" VerticalAlignment="Top" Margin="0,78,0,0"/>
+                <Rectangle Fill="{DynamicResource SandBrush}" Height="9" VerticalAlignment="Top" Margin="0,94,0,0"/>
+                <Rectangle Fill="{DynamicResource SandBrush}" Height="12" VerticalAlignment="Top" Margin="0,113,0,0"/>
+            </Grid>
+        </Grid>
+        <!-- Flat mesa and butte horizon along the bottom of the page area. -->
+        <Path Grid.Column="1" VerticalAlignment="Bottom" Height="110" Stretch="Fill" IsHitTestVisible="False" Fill="{DynamicResource MesaBrush}"
+              Data="M0,100 L0,70 L60,70 L70,62 L150,62 L160,70 L260,70 L268,40 L276,34 L330,34 L338,40 L346,70 L470,70 L478,55 L560,55 L568,70 L700,70 L708,20 L716,14 L748,14 L756,20 L764,70 L880,70 L888,58 L990,58 L998,70 L1000,70 L1000,100 Z"/>
         <Grid Grid.Column="1" Margin="28,20,20,8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -90,10 +88,11 @@
             </Grid>
         </Grid>
 
-        <UniformGrid Grid.ColumnSpan="2" Columns="3" Height="4" VerticalAlignment="Top" Panel.ZIndex="10" IsHitTestVisible="False">
-            <Rectangle Fill="#A8481E"/>
-            <Rectangle Fill="#E0B35A"/>
-            <Rectangle Fill="#4FB3A9"/>
+        <UniformGrid Grid.ColumnSpan="2" Columns="4" Height="4" VerticalAlignment="Top" Panel.ZIndex="10" IsHitTestVisible="False">
+            <Rectangle Fill="#3FC1B0"/>
+            <Rectangle Fill="#D9692B"/>
+            <Rectangle Fill="#F2B48C"/>
+            <Rectangle Fill="#E3C99A"/>
         </UniformGrid>
     </Grid>
 </Window>

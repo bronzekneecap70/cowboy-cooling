@@ -668,8 +668,8 @@ public partial class MainWindow : Window
         foreach (var (text, mode, tip) in new[]
         {
             ("Same as Windows", "windows", "Uses light colors when Windows apps are light, and dark colors when they are dark. Changes by itself when you change Windows."),
-            ("Dark (Saloon night)", "dark", "Dark wood and lamp-light colors. Good in a dark room."),
-            ("Light (Wanted poster)", "light", "Old paper colors, like a wanted poster. Good in a bright room."),
+            ("Dark (Turquoise night)", "dark", "Dark turquoise desert night colors. Good in a dark room."),
+            ("Light (Sagebrush day)", "light", "Light sage and turquoise day colors. Good in a bright room."),
         })
         {
             var b = new Button { Content = text, ToolTip = tip, Style = (Style)FindResource(_settings.ThemeMode == mode ? "MainButton" : "GhostButton"), Margin = new Thickness(0, 0, 8, 8) };

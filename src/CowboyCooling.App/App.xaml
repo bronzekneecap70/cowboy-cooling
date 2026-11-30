@@ -1,34 +1,35 @@
 <Application x:Class="CowboyCooling.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <!-- Desert Night palette -->
-        <sys:Double x:Key="PlankOpacity">0.45</sys:Double>
-        <SolidColorBrush x:Key="BgBrush" Color="#1E1510"/>
-        <SolidColorBrush x:Key="SidebarBrush" Color="#261A12"/>
-        <SolidColorBrush x:Key="CardBrush" Color="#33241A"/>
-        <SolidColorBrush x:Key="InputBrush" Color="#3E2C20"/>
-        <SolidColorBrush x:Key="HoverBrush" Color="#4E3827"/>
-        <SolidColorBrush x:Key="LineBrush" Color="#4E3827"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#F3E6CF"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#BFA585"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#D9783A"/>
-        <SolidColorBrush x:Key="SandBrush" Color="#E0B35A"/>
-        <SolidColorBrush x:Key="LavenderBrush" Color="#4FB3A9"/>
-        <SolidColorBrush x:Key="OnAccentBrush" Color="#1E1510"/>
-        <SolidColorBrush x:Key="OutlineBrush" Color="#2A1A10"/>
-        <SolidColorBrush x:Key="BubbleBrush" Color="#FFF6E2"/>
+        <SolidColorBrush x:Key="BgBrush" Color="#0F1F1E"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#132826"/>
+        <SolidColorBrush x:Key="CardBrush" Color="#17302D"/>
+        <SolidColorBrush x:Key="InputBrush" Color="#1E3B37"/>
+        <SolidColorBrush x:Key="HoverBrush" Color="#2A4A44"/>
+        <SolidColorBrush x:Key="LineBrush" Color="#2A4A44"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#EAF3EC"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#9FBDB2"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#3FC1B0"/>
+        <SolidColorBrush x:Key="SandBrush" Color="#D9692B"/>
+        <SolidColorBrush x:Key="LavenderBrush" Color="#9CC47A"/>
+        <SolidColorBrush x:Key="OnAccentBrush" Color="#0B1716"/>
+        <SolidColorBrush x:Key="OutlineBrush" Color="#10221F"/>
+        <SolidColorBrush x:Key="MesaBrush" Color="#173A35"/>
+        <SolidColorBrush x:Key="PeachBrush" Color="#F2B48C"/>
+        <SolidColorBrush x:Key="DesertSandBrush" Color="#E3C99A"/>
+        <SolidColorBrush x:Key="BubbleBrush" Color="#F2FAF6"/>
         <!-- Alert levels (always shown with a word too, never color alone) -->
-        <SolidColorBrush x:Key="OkBrush" Color="#8CBF6A"/>
-        <SolidColorBrush x:Key="WarmBrush" Color="#E0B35A"/>
-        <SolidColorBrush x:Key="HotBrush" Color="#E57F3C"/>
-        <SolidColorBrush x:Key="DangerBrush" Color="#D9534A"/>
+        <SolidColorBrush x:Key="OkBrush" Color="#7FCB8E"/>
+        <SolidColorBrush x:Key="WarmBrush" Color="#E8C65A"/>
+        <SolidColorBrush x:Key="HotBrush" Color="#F08A4B"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#E85A5A"/>
 
-        <!-- Rye (SIL OFL 1.1) for titles; a plain font for body text so small text stays easy to read. -->
+        <!-- Rye (SIL OFL 1.1) for titles; Zilla Slab SemiBold (SIL OFL 1.1), a slab-serif with a Western feel, for body text. -->
         <FontFamily x:Key="TitleFont">pack://application:,,,/Assets/Fonts/#Rye</FontFamily>
-        <FontFamily x:Key="BodyFont">Segoe UI</FontFamily>
+        <FontFamily x:Key="BodyFont">pack://application:,,,/Assets/Fonts/#Zilla Slab SemiBold, pack://application:,,,/Assets/Fonts/#Zilla Slab, Segoe UI</FontFamily>
 
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -143,9 +144,9 @@
             </Setter>
         </Style>
         <Style x:Key="GhostButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SandBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SandBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Padding" Value="14,7"/>

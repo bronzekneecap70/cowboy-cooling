@@ -43,9 +43,11 @@
 
   <ItemGroup>
     <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
-    <!-- Title font, downloaded at build time by assets/fetch_font.py (SIL Open Font License 1.1). -->
+    <!-- Title and body fonts, downloaded at build time by assets/fetch_font.py (SIL Open Font License 1.1). -->
     <Resource Include="..\..\assets\fonts\Rye-Regular.ttf" Link="Assets\Fonts\Rye-Regular.ttf" />
     <EmbeddedResource Include="..\..\assets\fonts\OFL.txt" Link="Assets\Fonts\OFL.txt" LogicalName="licenses/Rye-OFL.txt" />
+    <Resource Include="..\..\assets\fonts\ZillaSlab-SemiBold.ttf" Link="Assets\Fonts\ZillaSlab-SemiBold.ttf" />
+    <EmbeddedResource Include="..\..\assets\fonts\ZillaSlab-OFL.txt" Link="Assets\Fonts\ZillaSlab-OFL.txt" LogicalName="licenses/ZillaSlab-OFL.txt" />
     <EmbeddedResource Include="..\..\data\temps\general.json" Link="Data\%(RecursiveDir)%(Filename)%(Extension)" LogicalName="data/temps/general.json" />
   </ItemGroup>
 

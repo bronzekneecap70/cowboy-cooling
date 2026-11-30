@@ -5,27 +5,27 @@ using System.Windows.Media;
 namespace CowboyCooling.App;
 
 /// <summary>
-/// Dark ("Saloon night") and light ("Wanted poster") Wild West colors. The brushes in App.xaml get new colors in place,
+/// Dark ("Turquoise night") and light ("Sagebrush day") desert colors. The brushes in App.xaml get new colors in place,
 /// so every screen changes at once, without a restart.
 /// </summary>
 public static class Theme
 {
     private static readonly Dictionary<string, string> Dark = new()
     {
-        ["BgBrush"] = "#1E1510", ["SidebarBrush"] = "#261A12", ["CardBrush"] = "#33241A", ["InputBrush"] = "#3E2C20",
-        ["HoverBrush"] = "#4E3827", ["LineBrush"] = "#4E3827", ["TextBrush"] = "#F3E6CF", ["MutedBrush"] = "#BFA585",
-        ["AccentBrush"] = "#D9783A", ["SandBrush"] = "#E0B35A", ["LavenderBrush"] = "#4FB3A9", ["OnAccentBrush"] = "#1E1510",
-        ["BubbleBrush"] = "#FFF6E2", ["OutlineBrush"] = "#2A1A10",
-        ["OkBrush"] = "#8CBF6A", ["WarmBrush"] = "#E0B35A", ["HotBrush"] = "#E57F3C", ["DangerBrush"] = "#D9534A",
+        ["BgBrush"] = "#0F1F1E", ["SidebarBrush"] = "#132826", ["CardBrush"] = "#17302D", ["InputBrush"] = "#1E3B37",
+        ["HoverBrush"] = "#2A4A44", ["LineBrush"] = "#2A4A44", ["TextBrush"] = "#EAF3EC", ["MutedBrush"] = "#9FBDB2",
+        ["AccentBrush"] = "#3FC1B0", ["SandBrush"] = "#D9692B", ["LavenderBrush"] = "#9CC47A", ["OnAccentBrush"] = "#0B1716",
+        ["BubbleBrush"] = "#F2FAF6", ["OutlineBrush"] = "#10221F", ["MesaBrush"] = "#173A35", ["PeachBrush"] = "#F2B48C", ["DesertSandBrush"] = "#E3C99A", ["OkBrush"] = "#7FCB8E",
+        ["WarmBrush"] = "#E8C65A", ["HotBrush"] = "#F08A4B", ["DangerBrush"] = "#E85A5A",
     };
 
     private static readonly Dictionary<string, string> Light = new()
     {
-        ["BgBrush"] = "#EAD9B5", ["SidebarBrush"] = "#E0CBA0", ["CardBrush"] = "#F7EDD6", ["InputBrush"] = "#FBF4E4",
-        ["HoverBrush"] = "#EBDCBC", ["LineBrush"] = "#C4A574", ["TextBrush"] = "#3A2414", ["MutedBrush"] = "#6E5135",
-        ["AccentBrush"] = "#A8481E", ["SandBrush"] = "#9A6B1C", ["LavenderBrush"] = "#1E7F78", ["OnAccentBrush"] = "#FFFFFF",
-        ["BubbleBrush"] = "#FFF6E2", ["OutlineBrush"] = "#2A1A10",
-        ["OkBrush"] = "#4E7D2E", ["WarmBrush"] = "#8C6A0A", ["HotBrush"] = "#B4561A", ["DangerBrush"] = "#A8322B",
+        ["BgBrush"] = "#DCE8E0", ["SidebarBrush"] = "#CFE0D6", ["CardBrush"] = "#F4F9F5", ["InputBrush"] = "#FFFFFF",
+        ["HoverBrush"] = "#E3EEE7", ["LineBrush"] = "#A9C3B6", ["TextBrush"] = "#12302B", ["MutedBrush"] = "#4C6B62",
+        ["AccentBrush"] = "#127A6E", ["SandBrush"] = "#B8501C", ["LavenderBrush"] = "#4F7D35", ["OnAccentBrush"] = "#FFFFFF",
+        ["BubbleBrush"] = "#FFFFFF", ["OutlineBrush"] = "#10221F", ["MesaBrush"] = "#CADBD1", ["PeachBrush"] = "#E9A57A", ["DesertSandBrush"] = "#CDAE72", ["OkBrush"] = "#2F7D45",
+        ["WarmBrush"] = "#8A6D08", ["HotBrush"] = "#B5532A", ["DangerBrush"] = "#B23A3A",
     };
 
     /// <summary>"windows" (follow the Windows app color, default), "dark" or "light".</summary>
@@ -55,7 +55,5 @@ public static class Theme
             if (Application.Current.Resources[key] is SolidColorBrush { IsFrozen: false } brush) brush.Color = color;
             else Application.Current.Resources[key] = new SolidColorBrush(color);
         }
-        // Faint wood-plank lines behind the pages in the dark theme only.
-        Application.Current.Resources["PlankOpacity"] = light ? 0.0 : 0.45;
     }
 }

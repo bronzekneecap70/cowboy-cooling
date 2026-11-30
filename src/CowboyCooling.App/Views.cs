@@ -51,11 +51,26 @@ public static class Views
     public static Border Card(UIElement child, double width = double.NaN) => new()
     {
         Style = (Style)Application.Current.FindResource("Card"),
-        Child = child,
+        Child = WithNails(child),
         Width = width,
         Margin = new Thickness(0, 0, 12, 12),
         VerticalAlignment = VerticalAlignment.Top,
     };
+
+    /// <summary>Four small nail dots in the corners of a card (a plank nailed to a fence).</summary>
+    private static UIElement WithNails(UIElement child)
+    {
+        var grid = new Grid();
+        grid.Children.Add(child);
+        foreach (var (h, v) in new[] { (HorizontalAlignment.Left, VerticalAlignment.Top), (HorizontalAlignment.Right, VerticalAlignment.Top),
+                                       (HorizontalAlignment.Left, VerticalAlignment.Bottom), (HorizontalAlignment.Right, VerticalAlignment.Bottom) })
+        {
+            var nail = new System.Windows.Shapes.Rectangle { Width = 4, Height = 4, HorizontalAlignment = h, VerticalAlignment = v, Margin = new Thickness(-11), IsHitTestVisible = false };
+            nail.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "LineBrush");
+            grid.Children.Add(nail);
+        }
+        return grid;
+    }
 
     public static TextBlock Text(string s, double size = 13, string brush = "TextBrush", bool bold = false) => new()
     {
