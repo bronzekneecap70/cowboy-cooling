@@ -149,6 +149,17 @@ static class PartTests
         Check(cpu.Find("Some Unknown CPU") is null, "unknown CPU");
     }
 
+    public static void GpuMatchPicksTheLongestName()
+    {
+        var gpu = PartList.Parse(Data("temps/parts/gpu.json"));
+        Check(gpu.Find("NVIDIA GeForce RTX 3090 Ti")?.MaxC == 92, "3090 Ti is 92");
+        Check(gpu.Find("NVIDIA GeForce RTX 3090")?.MaxC == 93, "3090 is 93");
+        Check(gpu.Find("NVIDIA GeForce RTX 5070 Ti")?.MaxC == 88, "5070 Ti is 88");
+        Check(gpu.Find("NVIDIA GeForce RTX 5070")?.MaxC == 85, "5070 is 85");
+        Check(gpu.Find("NVIDIA GeForce RTX 2070 SUPER")?.MaxC == 88, "2070 Super is 88");
+        Check(gpu.Find("AMD Radeon RX 7900 XTX") is null, "AMD has no published value");
+    }
+
     public static void EveryPartsFileIsValid()
     {
         var manifest = System.Text.Json.JsonDocument.Parse(Data("manifest.json")).RootElement;

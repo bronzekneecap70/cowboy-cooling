@@ -1,6 +1,19 @@
 {
   "version": 1,
   "kind": "gpu",
-  "note": "Maximum GPU temperature from the maker's spec page. Add only values from the maker's own pages. Empty until checked.",
-  "parts": []
+  "note": "Maximum GPU temperature from the maker's spec page (NVIDIA: 'Maximum GPU Temperature', Founders Edition / reference design; partner cards can differ). Add only values from the maker's own pages. AMD and Intel publish no value on their spec pages (checked 2026-11-30), so they use the general estimate.",
+  "parts": [
+    { "match": ["rtx 5090"], "maxC": 90, "source": "nvidia.com RTX 5090 spec page" },
+    { "match": ["rtx 5080"], "maxC": 88, "source": "nvidia.com RTX 5080 spec page" },
+    { "match": ["rtx 5070 ti"], "maxC": 88, "source": "nvidia.com RTX 5070 family spec page" },
+    { "match": ["rtx 5070"], "maxC": 85, "source": "nvidia.com RTX 5070 family spec page" },
+    { "match": ["rtx 5060 ti"], "maxC": 87, "source": "nvidia.com RTX 5060 family spec page" },
+    { "match": ["rtx 5060"], "maxC": 89, "source": "nvidia.com RTX 5060 family spec page" },
+    { "match": ["rtx 5050"], "maxC": 87, "source": "nvidia.com RTX 5050 spec page" },
+    { "match": ["rtx 4090", "rtx 4080 super", "rtx 4080", "rtx 4070 ti super", "rtx 4070 ti", "rtx 4070 super", "rtx 4070", "rtx 4060 ti", "rtx 4060"], "maxC": 90, "source": "nvidia.com RTX 40 series spec pages" },
+    { "match": ["rtx 3090 ti"], "maxC": 92, "source": "nvidia.com RTX 3090 family spec page" },
+    { "match": ["rtx 3090", "rtx 3080 ti", "rtx 3080", "rtx 3070 ti", "rtx 3070", "rtx 3060 ti", "rtx 3060", "rtx 3050"], "maxC": 93, "source": "nvidia.com RTX 30 series spec pages" },
+    { "match": ["rtx 2080 ti", "rtx 2080 super", "rtx 2070", "rtx 2060 super"], "maxC": 89, "source": "nvidia.com RTX 20 series spec pages" },
+    { "match": ["rtx 2080", "rtx 2070 super", "rtx 2060"], "maxC": 88, "source": "nvidia.com RTX 20 series spec pages" }
+  ]
 }
