@@ -102,6 +102,7 @@ public sealed class SensorService : IDisposable
         SensorType.Power => ValueType.Power,
         SensorType.Voltage => ValueType.Voltage,
         SensorType.Data or SensorType.SmallData => ValueType.Data,
+        SensorType.Level => ValueType.Level,
         _ => ValueType.Other,
     };
 

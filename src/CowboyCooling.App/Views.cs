@@ -81,6 +81,36 @@ public static class Views
         return line;
     }
 
+    /// <summary>A history graph: the highest temperature per slot, with the Hot and Danger lines dashed.</summary>
+    public static UIElement Chart(IReadOnlyList<CowboyCooling.Core.History.HistoryPoint> points, ThresholdSet lines, TempUnit unit, string timeFormat)
+    {
+        const double w = 620, h = 160;
+        var canvas = new Canvas { Width = w + 60, Height = h + 24, ClipToBounds = true };
+        if (points.Count == 0) return Text("No values yet.", 12, "MutedBrush");
+        var lo = Math.Min(points.Min(p => p.AvgC), lines.Warm) - 5;
+        var hi = Math.Max(points.Max(p => p.MaxC), lines.Danger) + 3;
+        double Y(double c) => h - (c - lo) / (hi - lo) * h;
+        void HLine(double c, string brush, string label)
+        {
+            var l = new Line { X1 = 50, X2 = 50 + w, Y1 = Y(c), Y2 = Y(c), Stroke = Res(brush), StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 4 } };
+            canvas.Children.Add(l);
+            var t = Text(label + " " + Temperature.Format(c, unit), 10, brush);
+            Canvas.SetLeft(t, 0); Canvas.SetTop(t, Y(c) - 7);
+            canvas.Children.Add(t);
+        }
+        HLine(lines.Danger, "DangerBrush", "Danger");
+        HLine(lines.Hot, "HotBrush", "Hot");
+        var max = new Polyline { Stroke = Res("AccentBrush"), StrokeThickness = 2 };
+        var n = Math.Max(1, points.Count - 1);
+        for (var i = 0; i < points.Count; i++) max.Points.Add(new Point(50 + i * w / n, Y(points[i].MaxC)));
+        canvas.Children.Add(max);
+        var first = Text(points[0].Start.ToString(timeFormat), 10, "MutedBrush");
+        Canvas.SetLeft(first, 50); Canvas.SetTop(first, h + 6); canvas.Children.Add(first);
+        var last = Text(points[^1].Start.ToString(timeFormat), 10, "MutedBrush");
+        Canvas.SetLeft(last, w - 10); Canvas.SetTop(last, h + 6); canvas.Children.Add(last);
+        return canvas;
+    }
+
     public static string Format(SensorReading r, double? v, TempUnit unit) => v is not { } x ? "–" : r.Type switch
     {
         ValueType.Temperature => Temperature.Format(x, unit),
@@ -90,6 +120,7 @@ public static class Views
         ValueType.Power => $"{x:0.0} W",
         ValueType.Voltage => $"{x:0.000} V",
         ValueType.Data => $"{x:0.0} GB",
+        ValueType.Level => $"{x:0} %",
         _ => $"{x:0.##}",
     };
 

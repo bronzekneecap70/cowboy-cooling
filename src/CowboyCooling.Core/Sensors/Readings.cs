@@ -4,7 +4,7 @@ namespace CowboyCooling.Core.Sensors;
 public enum PartType { Cpu, Gpu, Memory, Motherboard, Storage, Controller, Other }
 
 /// <summary>The type of a value.</summary>
-public enum ValueType { Temperature, Load, Clock, Fan, Power, Voltage, Data, Other }
+public enum ValueType { Temperature, Load, Clock, Fan, Power, Voltage, Data, Level, Other }
 
 /// <summary>One sensor value at one moment. Min and Max are since the program started.</summary>
 public sealed record SensorReading(

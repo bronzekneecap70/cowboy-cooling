@@ -5,7 +5,8 @@ using CowboyCooling.Core.Art;
 
 var tests = typeof(Tests).GetMethods(BindingFlags.Public | BindingFlags.Static)
     .Concat(typeof(PartTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
-    .Concat(typeof(FontTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
+    .Concat(typeof(FontTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
+    .Concat(typeof(HistoryTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
 var failed = 0;
 foreach (var t in tests)
 {
@@ -219,5 +220,48 @@ static class FontTests
         var line = "WANTED";
         for (var y = 0; y < 7; y++)
             Console.WriteLine("  " + string.Concat(line.Select(c => CowboyCooling.Core.Art.WesternFont.Glyph(c)[y].Replace('.', ' '))));
+    }
+}
+
+static class HistoryTests
+{
+    static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+    static readonly DateTime T0 = new(2026, 1, 5, 12, 0, 0);
+
+    public static void HistoryKeepsMaxAndAverage()
+    {
+        var h = new CowboyCooling.Core.History.TempHistory();
+        h.Add("cpu", "CPU", 50, T0);
+        h.Add("cpu", "CPU", 70, T0.AddSeconds(3));
+        h.Add("cpu", "CPU", 60, T0.AddSeconds(12));
+        var hour = h.LastHour("cpu", T0.AddSeconds(20));
+        Check(hour.Count == 2, "two 10-second slots");
+        Check(hour[0].MaxC == 70 && hour[0].AvgC == 60, $"slot 1 max 70 avg 60, got {hour[0]}");
+        Check(h.Today("cpu", T0.AddSeconds(20)).Single().MaxC == 70, "today max");
+        h.Add("cpu", "CPU", 40, T0.AddHours(2));
+        Check(h.LastHour("cpu", T0.AddHours(2)).Count == 1, "old fine slots are dropped");
+        Check(h.ThisWeek("cpu", T0.AddHours(2)).Single().MaxC == 70, "week keeps the day max");
+    }
+
+    public static void GameDetection()
+    {
+        Check(CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe"), "steam game");
+        Check(CowboyCooling.Core.History.RodeoTracker.IsGame(@"C:\Program Files\Epic Games\Fortnite\FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe"), "epic game");
+        Check(!CowboyCooling.Core.History.RodeoTracker.IsGame(@"C:\Program Files (x86)\Steam\steam.exe"), "steam itself");
+        Check(!CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\Some Game\UnityCrashHandler64.exe"), "crash handler");
+        Check(!CowboyCooling.Core.History.RodeoTracker.IsGame(@"C:\Windows\notepad.exe"), "notepad");
+        Check(CowboyCooling.Core.History.RodeoTracker.GameName(@"D:\x\eldenring.exe") == "eldenring", "name");
+    }
+
+    public static void RodeoReport()
+    {
+        var r = new CowboyCooling.Core.History.RodeoTracker();
+        r.Begin("game", T0);
+        for (var i = 0; i < 120; i++) r.Add("CPU", 60 + i % 10, i >= 110, T0.AddSeconds(i), 1);
+        var report = r.End(T0.AddSeconds(120));
+        Check(report is not null && report.Parts.Single().MaxC == 69 && report.Parts.Single().HotSeconds == 10, "report");
+        r.Begin("short", T0);
+        r.Add("CPU", 60, false, T0, 1);
+        Check(r.End(T0.AddSeconds(30)) is null, "short sessions give no report");
     }
 }

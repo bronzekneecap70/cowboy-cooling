@@ -11,6 +11,10 @@ public sealed class UserSettings
     public int UpdateSeconds { get; set; } = 1;
     public bool AdminAsked { get; set; }
     public bool RodeoMode { get; set; } = true;
+    public bool ShowMascot { get; set; } = true;
+
+    /// <summary>Warning lines that the user set, per sensor kind ("cpu", "gpu", ...).</summary>
+    public Dictionary<string, CowboyCooling.Core.Alerts.ThresholdSet> UserLines { get; set; } = new();
 
     private static string FilePath => Path.Combine(AppData.Folder, "settings.json");
 

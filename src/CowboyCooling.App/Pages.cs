@@ -35,7 +35,7 @@ public static class Pages
         new Page("Alerts", "Wanted Posters", "Hot and Danger events, shown as wanted posters.", new[]
         {
             new SubPage("Active now", "Parts that are Hot or in Danger right now."),
-            new SubPage("Past alerts", "Every Hot or Danger event as a pixel wanted poster: part, highest temperature, and time."),
+            new SubPage("Past alerts", "Every Hot or Danger event of this session as a wanted poster: part, temperature, and time."),
         }),
         new Page("History", "Trail Log", "Graphs of where the heat went.", new[]
         {

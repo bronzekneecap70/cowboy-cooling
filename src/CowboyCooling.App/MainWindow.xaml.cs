@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using CowboyCooling.App.Services;
 using CowboyCooling.Core;
 using CowboyCooling.Core.Alerts;
+using CowboyCooling.Core.History;
 using CowboyCooling.Core.Sensors;
 using ValueType = CowboyCooling.Core.Sensors.ValueType;
 
@@ -21,6 +22,12 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, DateTime> _lastNotice = new();
     private readonly List<(DateTime At, string Part, double TempC, AlertLevel Level)> _posters = new();
     private readonly Tray _tray;
+    private readonly TempHistory _hist = LocalStore.LoadHistory();
+    private readonly List<RodeoReport> _rodeos = LocalStore.LoadRodeos();
+    private readonly RodeoTracker _rodeo = new();
+    private readonly DispatcherTimer _gameTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMinutes(5) };
+    private DateTime _lastTick = DateTime.Now;
 
     private IReadOnlyList<SensorReading> _readings = Array.Empty<SensorReading>();
     private List<(MainPart Part, PartLines Lines, AlertLevel Level, string Key)> _main = new();
@@ -41,7 +48,16 @@ public partial class MainWindow : Window
         TempData.Changed += () => Dispatcher.BeginInvoke(Evaluate);
         _timer.Tick += async (_, _) => await TickAsync();
         Loaded += async (_, _) => await StartAsync();
-        Closed += (_, _) => { _timer.Stop(); _tray.Dispose(); _sensors.Dispose(); };
+        _gameTimer.Tick += async (_, _) => await CheckGameAsync();
+        _saveTimer.Tick += (_, _) => LocalStore.SaveHistory(_hist);
+        Corner.Visibility = _settings.ShowMascot ? Visibility.Visible : Visibility.Collapsed;
+        Closed += (_, _) =>
+        {
+            _timer.Stop(); _gameTimer.Stop(); _saveTimer.Stop();
+            EndRodeo();
+            LocalStore.SaveHistory(_hist);
+            _tray.Dispose(); _sensors.Dispose();
+        };
     }
 
     // ---------- Start and sensor ticks ----------
@@ -61,6 +77,8 @@ public partial class MainWindow : Window
         _started = true;
         _timer.Interval = TimeSpan.FromSeconds(_settings.UpdateSeconds);
         _timer.Start();
+        _gameTimer.Start();
+        _saveTimer.Start();
         await TickAsync();
         AskForAdminOnce();
         if (Network.CanUse) _ = TempData.UpdateAsync();
@@ -89,7 +107,8 @@ public partial class MainWindow : Window
 
         foreach (var p in parts)
         {
-            var lines = PartLimitResolver.Resolve(TempData.General, p.Kind, p.PartName, TempData.ListFor(p.Kind), p.ReportedMaxC);
+            var lines = PartLimitResolver.Resolve(TempData.General, p.Kind, p.PartName, TempData.ListFor(p.Kind), p.ReportedMaxC,
+                _settings.UserLines.TryGetValue(p.Kind, out var u) ? u : null);
             var key = p.PartId + "|" + p.Kind;
             if (!_trackers.TryGetValue(key, out var tracker)) _trackers[key] = tracker = new AlertTracker(lines.Lines);
             else tracker.SetLines(lines.Lines);
@@ -101,7 +120,13 @@ public partial class MainWindow : Window
                 if (h.Count > 60) h.RemoveAt(0);
             }
             main.Add((p, lines, level, key));
+            if (p.TempC is { } tc)
+            {
+                _hist.Add(key, Label(p), tc, now);
+                _rodeo.Add(Label(p), tc, level >= AlertLevel.Hot, now, (now - _lastTick).TotalSeconds);
+            }
         }
+        _lastTick = now;
 
         // New Hot or Danger events: wanted poster, Deputy speaks, Danger gives a Windows notice.
         foreach (var (p, _, level, key) in main)
@@ -133,7 +158,7 @@ public partial class MainWindow : Window
             : $"Hottest: {Label(hottest.Part)} {Temperature.Format(hottest.Part.TempC!.Value, _settings.Unit)}";
         SetStatus(worst, text);
         _tray.Update(worst, "Cowboy Cooling: " + text);
-        RenderSelected();
+        RenderSelected(fromTick: true);
     }
 
     private static string Label(MainPart p) => p.Kind switch
@@ -151,6 +176,33 @@ public partial class MainWindow : Window
     {
         StatusTag.Content = Views.LevelTag(level);
         StatusText.Text = text;
+    }
+
+    // ---------- Rodeo mode ----------
+
+    private async Task CheckGameAsync()
+    {
+        if (!_settings.RodeoMode) { EndRodeo(); return; }
+        var game = await Task.Run(GameWatcher.FindGame);
+        if (game is not null && !_rodeo.Running)
+        {
+            _rodeo.Begin(RodeoTracker.GameName(game), DateTime.Now);
+            Corner.Say("Rodeo time! I watch the temps while you play.");
+        }
+        else if (game is null && _rodeo.Running)
+        {
+            EndRodeo();
+        }
+    }
+
+    private void EndRodeo()
+    {
+        if (_rodeo.End(DateTime.Now) is not { } report) return;
+        _rodeos.Insert(0, report);
+        LocalStore.SaveRodeos(_rodeos);
+        var hottest = report.Parts.OrderByDescending(p => p.MaxC).First();
+        Corner.Say($"Good ride, partner. The hottest part was the {hottest.Label.ToLowerInvariant()} at {Temperature.Format(hottest.MaxC, _settings.Unit)}.");
+        RenderSelected();
     }
 
     // ---------- Admin (asked one time) ----------
@@ -236,8 +288,10 @@ public partial class MainWindow : Window
         if (sayHello) Corner.Say(DeputyQuotes.ForTab(page.Name));
     }
 
-    private void RenderSelected()
+    /// <summary>Draws the visible subtab again. Settings pages are not redrawn on a sensor tick (the user may be typing).</summary>
+    private void RenderSelected(bool fromTick = false)
     {
+        if (fromTick && _page?.Name == "Settings") return;
         if (_page is null || SubTabs.SelectedItem is not TabItem { Tag: SubPage sub, Content: ContentControl host }) return;
         host.Content = Build(_page.Name, sub);
     }
@@ -249,7 +303,15 @@ public partial class MainWindow : Window
         ("All sensors", _) => AllSensors(sub.Name),
         ("Alerts", "Active now") => ActiveAlerts(),
         ("Alerts", "Past alerts") => PastAlerts(),
+        ("Dashboard", "Last rodeo") => _rodeos.Count == 0 ? RodeoEmpty() : RodeoCard(_rodeos[0]),
+        ("History", "Last hour") => HistoryView(k => _hist.LastHour(k, DateTime.Now), "HH:mm"),
+        ("History", "Today") => HistoryView(k => _hist.Today(k, DateTime.Now), "HH:mm"),
+        ("History", "This week") => HistoryView(k => _hist.ThisWeek(k, DateTime.Now), "ddd d MMM"),
+        ("History", "Rodeo sessions") => RodeoList(),
+        ("Drive health", _) => DriveHealth(sub.Name),
         ("Settings", "Warning lines") => WarningLines(),
+        ("Settings", "Mascot and sounds") => MascotSettings(),
+        ("Settings", "Rodeo mode") => RodeoSettings(),
         ("Settings", "Display") => Display(),
         ("Settings", "About") => About(),
         _ => Views.Note(sub.Shows + "\n\nComes in Part 3."),
@@ -391,10 +453,123 @@ public partial class MainWindow : Window
         return wrap;
     }
 
+    private UIElement RodeoEmpty() => Views.Note(_settings.RodeoMode
+        ? (_rodeo.Running ? $"A rodeo is running now ({_rodeo.Game}). The report shows here after the game closes." : "No rodeo yet. Start a game: I record the temperatures while it runs and show a short report here after it closes.")
+        : "Rodeo mode is off. Turn it on in Settings > Rodeo mode.");
+
+    private UIElement RodeoCard(RodeoReport r)
+    {
+        var body = new StackPanel();
+        body.Children.Add(Views.Text(r.Game, 18, "SandBrush", true));
+        body.Children.Add(Views.Text($"{r.Start:g}, {(int)r.Length.TotalMinutes} minutes", 12, "MutedBrush"));
+        foreach (var p in r.Parts.OrderByDescending(p => p.MaxC))
+        {
+            var line = $"{p.Label}: highest {Temperature.Format(p.MaxC, _settings.Unit)}, average {Temperature.Format(p.AvgC, _settings.Unit)}";
+            if (p.HotSeconds > 0) line += $", Hot or Danger for {p.HotSeconds / 60} min {p.HotSeconds % 60} s";
+            body.Children.Add(Views.Text(line, 13));
+        }
+        return Views.Card(body);
+    }
+
+    private UIElement RodeoList()
+    {
+        if (_rodeos.Count == 0) return RodeoEmpty();
+        var panel = new StackPanel();
+        foreach (var r in _rodeos) panel.Children.Add(RodeoCard(r));
+        return panel;
+    }
+
+    private UIElement HistoryView(Func<string, IReadOnlyList<HistoryPoint>> pick, string timeFormat)
+    {
+        var panel = new StackPanel();
+        foreach (var (p, lines, _, key) in _main)
+        {
+            var points = pick(key);
+            if (points.Count == 0) continue;
+            var body = new StackPanel();
+            body.Children.Add(Views.Text($"{Label(p)}: highest {Temperature.Format(points.Max(x => x.MaxC), _settings.Unit)}", 15, "SandBrush", true));
+            body.Children.Add(Views.Chart(points, lines.Lines, _settings.Unit, timeFormat));
+            panel.Children.Add(Views.Card(body));
+        }
+        if (panel.Children.Count == 0) return Views.Note("No history yet. I save a point every 10 seconds while the program runs. History stays on this PC.");
+        panel.Children.Insert(0, Views.Note("The line shows the highest temperature in each time slot. History stays on this PC and is never sent."));
+        return panel;
+    }
+
+    private UIElement DriveHealth(string sub)
+    {
+        var panel = new StackPanel();
+        foreach (var drive in _readings.Where(r => r.Part == PartType.Storage).GroupBy(r => r.PartId))
+        {
+            var list = drive.ToList();
+            double? Value(string name) => list.FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Value;
+            var body = new StackPanel();
+            body.Children.Add(Views.Text(list[0].PartName, 16, "SandBrush", true));
+            var spare = Value("Available Spare");
+            var spareLimit = Value("Available Spare Threshold");
+            var used = Value("Percentage Used");
+            switch (sub)
+            {
+                case "Health":
+                {
+                    var problem = spare is { } s && spareLimit is { } sl && s <= sl;
+                    var worn = used is >= 100;
+                    var tags = new WrapPanel();
+                    if (spare is null && used is null)
+                        tags.Children.Add(Views.Tag("Unknown", Views.Res("InputBrush"), Views.Res("SandBrush"), "This drive does not report health values that I can read. Hard disks and some SATA SSDs need admin rights for this."));
+                    else if (problem || worn)
+                        tags.Children.Add(Views.Tag("! Drive reports problems", Views.Res("DangerBrush"), Views.Res("OnAccentBrush"), "The drive says its spare space is used up or its write life is at the end. Back up your files soon."));
+                    else
+                        tags.Children.Add(Views.Tag("✓ Drive is healthy", Views.Res("OkBrush"), Views.Res("OnAccentBrush"), "The drive reports no problem with its spare space or its write life."));
+                    body.Children.Add(tags);
+                    break;
+                }
+                case "Wear and life":
+                    body.Children.Add(Views.Text(used is { } u ? $"Write life used: {u:0} % (about {Math.Max(0, 100 - u):0} % left)" : "Write life used: not reported", 13));
+                    body.Children.Add(Views.Text(spare is { } sp ? $"Spare space left: {sp:0} %" : "Spare space left: not reported", 13));
+                    var written = Value("Data Written");
+                    body.Children.Add(Views.Text(written is { } wr ? $"Data written in total: {wr:0} GB" : "Data written in total: not reported", 13));
+                    break;
+                default:
+                    body.Children.Add(Views.SensorTable(list, _settings.Unit));
+                    break;
+            }
+            panel.Children.Add(Views.Card(body));
+        }
+        return panel.Children.Count == 0 ? Waiting() : panel;
+    }
+
+    private UIElement MascotSettings()
+    {
+        var body = new StackPanel();
+        body.Children.Add(Views.Text("Deputy and Chilly Filly", 15, "SandBrush", true));
+        var b = new Button { Content = _settings.ShowMascot ? "Hide them" : "Show them", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
+        b.Click += (_, _) =>
+        {
+            _settings.ShowMascot = !_settings.ShowMascot; _settings.Save();
+            Corner.Visibility = _settings.ShowMascot ? Visibility.Visible : Visibility.Collapsed;
+            RenderSelected();
+        };
+        body.Children.Add(b);
+        body.Children.Add(Views.Text("8-bit sounds come in a later version. They will be off by default.", 12, "MutedBrush"));
+        return Views.Card(body);
+    }
+
+    private UIElement RodeoSettings()
+    {
+        var body = new StackPanel();
+        body.Children.Add(Views.Text("Rodeo mode is " + (_settings.RodeoMode ? "ON" : "OFF"), 15, "SandBrush", true));
+        body.Children.Add(Views.Text("When a game runs, I record the temperatures and show a short report after it closes. I find games by their program folder (for example Steam or Epic Games folders) on this PC only. I never read a game's memory, and I send nothing.", 13));
+        var b = new Button { Content = _settings.RodeoMode ? "Turn Rodeo mode off" : "Turn Rodeo mode on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
+        b.Click += (_, _) => { _settings.RodeoMode = !_settings.RodeoMode; _settings.Save(); if (!_settings.RodeoMode) EndRodeo(); RenderSelected(); };
+        body.Children.Add(b);
+        return Views.Card(body);
+    }
+
     private UIElement WarningLines()
     {
         var panel = new StackPanel();
-        panel.Children.Add(Views.Note("A part goes up a level only when it stays above the line for 10 seconds. It goes down again at 3 °C (5 °F) under the line. Changing the lines comes in Part 3."));
+        panel.Children.Add(Views.Note("A part goes up a level only when it stays above the line for 10 seconds. It goes down again at 3 °C (5 °F) under the line. You can set your own lines (in °C). Reset gives back the lines from the data."));
         foreach (var (kind, entry) in TempData.General.Sensors)
         {
             var current = _main.FirstOrDefault(m => m.Part.Kind == kind);
@@ -406,9 +581,46 @@ public partial class MainWindow : Window
             body.Children.Add(tags);
             body.Children.Add(Views.Text($"Warm from {Temperature.Format(lines.Lines.Warm, _settings.Unit)} · Hot from {Temperature.Format(lines.Lines.Hot, _settings.Unit)} · Danger from {Temperature.Format(lines.Lines.Danger, _settings.Unit)}"
                 + (lines.MaxC is { } max ? $" · Part maximum {Temperature.Format(max, _settings.Unit)}" : ""), 13));
+            body.Children.Add(LineEditor(kind, lines.Lines));
             panel.Children.Add(Views.Card(body));
         }
         return panel;
+    }
+
+    private UIElement LineEditor(string kind, ThresholdSet current)
+    {
+        var row = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        TextBox Box(string label, double value)
+        {
+            row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 8), Foreground = Views.Res("MutedBrush") });
+            var box = new TextBox { Text = value.ToString("0"), Width = 56, Margin = new Thickness(0, 0, 12, 8), Background = Views.Res("InputBrush"), Foreground = Views.Res("TextBrush"), BorderBrush = Views.Res("LineBrush"), Padding = new Thickness(6, 3, 6, 3) };
+            row.Children.Add(box);
+            return box;
+        }
+        var warm = Box("Warm °C", current.Warm);
+        var hot = Box("Hot °C", current.Hot);
+        var danger = Box("Danger °C", current.Danger);
+        var save = new Button { Content = "Save", Style = (Style)FindResource("MainButton"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 4, 12, 4) };
+        save.Click += (_, _) =>
+        {
+            if (!double.TryParse(warm.Text, out var w) || !double.TryParse(hot.Text, out var h) || !double.TryParse(danger.Text, out var d)
+                || !new ThresholdSet(w, h, d).IsValid || w < 20 || d > 130)
+            {
+                MessageDialog.Show(this, "Lines not saved", "Please type whole numbers in °C that go up: Warm, then Hot, then Danger (between 20 and 130).");
+                return;
+            }
+            _settings.UserLines[kind] = new ThresholdSet(w, h, d); _settings.Save();
+            MessageDialog.Show(this, "Lines saved", $"I now use your lines for this part: Warm {w:0} °C, Hot {h:0} °C, Danger {d:0} °C.");
+            Evaluate(); RenderSelected();
+        };
+        row.Children.Add(save);
+        if (_settings.UserLines.ContainsKey(kind))
+        {
+            var reset = new Button { Content = "Reset", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 4, 12, 4) };
+            reset.Click += (_, _) => { _settings.UserLines.Remove(kind); _settings.Save(); MessageDialog.Show(this, "Lines reset", "I use the lines from the data again for this part."); Evaluate(); RenderSelected(); };
+            row.Children.Add(reset);
+        }
+        return row;
     }
 
     private UIElement Display()
