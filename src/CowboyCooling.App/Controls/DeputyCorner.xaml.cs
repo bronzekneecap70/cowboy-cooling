@@ -27,6 +27,9 @@ public partial class DeputyCorner : UserControl
     private int _popStep;
     private bool _up, _swish;
     private AlertLevel _level = AlertLevel.Ok;
+    private readonly DispatcherTimer _action = new();
+    private string? _deputyAct, _fillyAct;
+    private bool _busy;
 
     public DeputyCorner()
     {
@@ -34,12 +37,13 @@ public partial class DeputyCorner : UserControl
         _bounce.Tick += (_, _) => { _up = !_up; UpdateFrames(); };
         _tail.Tick += (_, _) => { _swish = !_swish; UpdateFrames(); };
         _idle.Tick += (_, _) => { SayIdle(); ScheduleIdle(); };
+        _action.Tick += async (_, _) => { _action.Stop(); await PlayActionAsync(); ScheduleAction(); };
         _pop.Tick += OnPopTick;
         _type.Tick += OnTypeTick;
         Deputy.MouseLeftButtonUp += (_, e) => { SayIdle(); e.Handled = true; };
-        Filly.MouseLeftButtonUp += (_, e) => { Say("Chilly Filly says neigh to heat."); e.Handled = true; };
+        Filly.MouseLeftButtonUp += async (_, e) => { e.Handled = true; Say("Chilly Filly says neigh to heat."); _action.Stop(); await PlayActionAsync(); ScheduleAction(); };
         Loaded += async (_, _) => await RideInAsync();
-        Unloaded += (_, _) => { _bounce.Stop(); _tail.Stop(); _idle.Stop(); _pop.Stop(); _type.Stop(); };
+        Unloaded += (_, _) => { _bounce.Stop(); _tail.Stop(); _idle.Stop(); _pop.Stop(); _type.Stop(); _action.Stop(); };
     }
 
     private static bool Animate => SystemParameters.ClientAreaAnimation;
@@ -54,8 +58,47 @@ public partial class DeputyCorner : UserControl
     private void UpdateFrames()
     {
         var hot = _level >= AlertLevel.Hot;
-        Deputy.Frame = hot ? "deputy_hot" : _up ? "deputy_idle" : "deputy_ok";
-        Filly.Frame = hot ? "filly_hot" : _swish ? "filly_tail" : "filly_ok";
+        Deputy.Frame = hot ? "deputy_hot"
+            : _level == AlertLevel.Warm ? "deputy_warm"
+            : _deputyAct ?? (_up ? "deputy_idle" : "deputy_ok");
+        Filly.Frame = hot ? "filly_hot" : _fillyAct ?? (_swish ? "filly_tail" : "filly_ok");
+    }
+
+    private void ScheduleAction()
+    {
+        _action.Interval = TimeSpan.FromSeconds(_random.Next(8, 16));
+        _action.Start();
+    }
+
+    /// <summary>A short idle action while all is quiet: Deputy tips his hat or spins his lasso, the filly eats or naps.</summary>
+    private async Task PlayActionAsync()
+    {
+        if (_busy || _level != AlertLevel.Ok || !Animate) return;
+        _busy = true;
+        try
+        {
+            switch (_random.Next(4))
+            {
+                case 0:
+                    _deputyAct = "deputy_tip"; UpdateFrames(); await Task.Delay(1200);
+                    break;
+                case 1:
+                    for (var i = 0; i < 8; i++) { _deputyAct = i % 2 == 0 ? "deputy_lasso0" : "deputy_lasso1"; UpdateFrames(); await Task.Delay(220); }
+                    break;
+                case 2:
+                    for (var i = 0; i < 6; i++) { _fillyAct = i % 2 == 0 ? "filly_eat" : "filly_eat2"; UpdateFrames(); await Task.Delay(450); }
+                    break;
+                default:
+                    _fillyAct = "filly_nap"; UpdateFrames(); await Task.Delay(4000);
+                    break;
+            }
+        }
+        finally
+        {
+            _deputyAct = _fillyAct = null;
+            _busy = false;
+            UpdateFrames();
+        }
     }
 
     /// <summary>The two ride in from the right side when the program starts.</summary>
@@ -67,6 +110,7 @@ public partial class DeputyCorner : UserControl
             foreach (var x in xs) { Ride.X = x; await Task.Delay(40); }
             _bounce.Start();
             _tail.Start();
+            ScheduleAction();
         }
         Ride.X = 0;
         Say(DeputyQuotes.Catchphrase);
