@@ -19,6 +19,12 @@
                     <TextBlock Text="Keep it cool, partner." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
                 </StackPanel>
                 <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="18,8,18,14"/>
+                <WrapPanel DockPanel.Dock="Bottom" Margin="14,8,14,0">
+                    <Button Content="Report a bug" Click="OnReportBug" Style="{StaticResource GhostButton}" Margin="0,0,6,6" Padding="10,5" FontSize="12"
+                            ToolTip="Something does not work right? Tell Deputy what happened."/>
+                    <Button Content="Request a feature" Click="OnRequestFeature" Style="{StaticResource GhostButton}" Margin="0,0,6,6" Padding="10,5" FontSize="12"
+                            ToolTip="Have an idea that would make Cowboy Cooling better? Tell Deputy."/>
+                </WrapPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="Nav"/>
                 </ScrollViewer>

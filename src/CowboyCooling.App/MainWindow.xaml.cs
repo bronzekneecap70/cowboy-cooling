@@ -48,4 +48,8 @@ public partial class MainWindow : Window
         SubTabs.SelectedIndex = 0;
         if (sayHello) Corner.Say(DeputyQuotes.ForTab(page.Name));
     }
+
+    private void OnReportBug(object sender, RoutedEventArgs e) => new ReportDialog(this, ReportKind.Bug).ShowDialog();
+
+    private void OnRequestFeature(object sender, RoutedEventArgs e) => new ReportDialog(this, ReportKind.Feature).ShowDialog();
 }
