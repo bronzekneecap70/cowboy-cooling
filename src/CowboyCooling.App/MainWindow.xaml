@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:CowboyCooling.App.Controls"
         Title="Cowboy Cooling" Width="1180" Height="780" MinWidth="900" MinHeight="620"
-        Background="{StaticResource BgBrush}" Icon="pack://application:,,,/Assets/app.ico"
+        Background="{DynamicResource BgBrush}" Icon="pack://application:,,,/Assets/app.ico"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -12,11 +12,11 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar: 7 tabs -->
-        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}">
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="18,20,18,16">
                     <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="22"/>
-                    <TextBlock Text="Keep it cool, partner." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
+                    <TextBlock Text="Keep it cool, partner." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
                     <!-- Network switch, the same as in Settings Sensei: every new copy starts Offline. -->
                     <Button x:Name="NetButton" Click="OnNetwork" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
                             Margin="0,12,0,0" Padding="10,4" FontSize="12">
@@ -26,8 +26,10 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="18,8,18,14"/>
+                <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="18,8,18,14"/>
                 <WrapPanel DockPanel.Dock="Bottom" Margin="14,8,14,0">
+                    <Button Content="Watch strip" Click="OnStrip" Style="{StaticResource GhostButton}" Margin="0,0,6,6" Padding="10,5" FontSize="12"
+                            ToolTip="Opens or closes a small window, always on top, with only the live temperatures. Good for a second or vertical monitor while you play."/>
                     <Button Content="Report a bug" Click="OnReportBug" Style="{StaticResource GhostButton}" Margin="0,0,6,6" Padding="10,5" FontSize="12"
                             ToolTip="Something does not work right? Tell Deputy what happened."/>
                     <Button Content="Request a feature" Click="OnRequestFeature" Style="{StaticResource GhostButton}" Margin="0,0,6,6" Padding="10,5" FontSize="12"
@@ -49,7 +51,7 @@
 
             <StackPanel Grid.Row="0" Margin="0,0,0,14">
                 <TextBlock x:Name="PageTitle" Style="{StaticResource TitleText}" FontSize="28"/>
-                <TextBlock x:Name="PageWestern" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,2,0,0"/>
+                <TextBlock x:Name="PageWestern" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,2,0,0"/>
             </StackPanel>
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -63,9 +65,9 @@
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Bottom" Margin="0,0,16,8" Padding="12,8">
                     <WrapPanel>
-                        <TextBlock Text="Town status: " Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Town status: " Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                         <ContentControl x:Name="StatusTag" Margin="4,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Text="Starting the sensors..."/>
+                        <TextBlock x:Name="StatusText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Text="Starting the sensors..."/>
                     </WrapPanel>
                 </Border>
                 <c:DeputyCorner x:Name="Corner" Grid.Column="1"/>

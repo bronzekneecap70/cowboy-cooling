@@ -12,6 +12,11 @@ public sealed class UserSettings
     public bool AdminAsked { get; set; }
     public bool RodeoMode { get; set; } = true;
     public bool ShowMascot { get; set; } = true;
+    /// <summary>"windows" (follow Windows), "dark" or "light".</summary>
+    public string ThemeMode { get; set; } = "windows";
+    public bool WatchStrip { get; set; }
+    public double WatchLeft { get; set; } = double.NaN;
+    public double WatchTop { get; set; } = double.NaN;
 
     /// <summary>Warning lines that the user set, per sensor kind ("cpu", "gpu", ...).</summary>
     public Dictionary<string, CowboyCooling.Core.Alerts.ThresholdSet> UserLines { get; set; } = new();

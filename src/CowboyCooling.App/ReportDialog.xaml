@@ -7,16 +7,16 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        Foreground="{StaticResource TextBrush}"
+        Foreground="{DynamicResource TextBrush}"
         KeyDown="OnKeyDown">
 
     <Window.Resources>
         <Style x:Key="FieldBox" TargetType="TextBox">
-            <Setter Property="Background" Value="{StaticResource InputBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="CaretBrush" Value="{StaticResource TextBrush}"/>
-            <Setter Property="SelectionBrush" Value="{StaticResource LavenderBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource LavenderBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="8,6"/>
             <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
@@ -25,7 +25,7 @@
             <Setter Property="Margin" Value="18,0,18,0"/>
             <Style.Triggers>
                 <Trigger Property="IsKeyboardFocused" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -37,13 +37,13 @@
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="Margin" Value="18,4,18,0"/>
             <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
     </Window.Resources>
 
     <!-- Themed like every other dialog. Not animated. -->
-    <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
             CornerRadius="10" Margin="12">
         <Border.Effect>
             <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.55" Color="Black"/>
@@ -62,7 +62,7 @@
             </Grid>
 
             <TextBlock x:Name="TitleText" Margin="18,12,18,0" FontSize="18" FontWeight="SemiBold"/>
-            <TextBlock x:Name="IntroText" Margin="18,6,18,0" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+            <TextBlock x:Name="IntroText" Margin="18,6,18,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
 
             <TextBlock x:Name="Label1" Style="{StaticResource Label}"/>
             <TextBox x:Name="Box1" Style="{StaticResource FieldBox}" MaxLength="120"/>
@@ -75,13 +75,13 @@
                 <TextBlock Style="{StaticResource Label}" Text="How can Deputy make it happen again? (steps, if you know them)"/>
                 <TextBox x:Name="Box3" Style="{StaticResource FieldBox}" MaxLength="2000" AcceptsReturn="True" MinHeight="60" MaxHeight="180"
                          VerticalScrollBarVisibility="Auto"/>
-                <CheckBox x:Name="AddVersion" IsChecked="True" Margin="18,12,18,0" Foreground="{StaticResource TextBrush}"
+                <CheckBox x:Name="AddVersion" IsChecked="True" Margin="18,12,18,0" Foreground="{DynamicResource TextBrush}"
                           ToolTip="Adds only the Cowboy Cooling version and the Windows version. No hardware, no user name, no PC name.">
                     <TextBlock Text="Add the program version and the Windows version" FontSize="12"/>
                 </CheckBox>
             </StackPanel>
 
-            <TextBlock x:Name="ErrorText" Margin="18,10,18,0" FontSize="12" Foreground="{StaticResource DangerBrush}" Visibility="Collapsed"/>
+            <TextBlock x:Name="ErrorText" Margin="18,10,18,0" FontSize="12" Foreground="{DynamicResource DangerBrush}" Visibility="Collapsed"/>
             <TextBlock Style="{StaticResource Hint}" Margin="18,12,18,0"
                        Text="Send goes through the Cowboy Cooling relay to a private inbox, only when you click it and the program is Online. It sends only what you see in this form. Copy text puts the report on the clipboard and sends nothing."/>
 

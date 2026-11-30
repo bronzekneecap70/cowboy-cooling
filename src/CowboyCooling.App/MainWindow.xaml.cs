@@ -33,12 +33,20 @@ public partial class MainWindow : Window
     private List<(MainPart Part, PartLines Lines, AlertLevel Level, string Key)> _main = new();
 
     private AlertLevel _worst = AlertLevel.Ok;
+    private WatchStrip? _strip;
+    private bool _wasTall;
+
+    /// <summary>True when the window is taller than wide (for example on a vertical monitor).</summary>
+    private bool IsTall => ActualHeight > ActualWidth && ActualWidth > 0;
     private Page? _page;
     private bool _reading, _started;
 
     public MainWindow()
     {
+        Theme.Apply(Theme.IsLight(_settings.ThemeMode));
         InitializeComponent();
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnWindowsColors;
+        SizeChanged += (_, _) => { if (IsTall != _wasTall) { _wasTall = IsTall; RenderSelected(); } };
         var v = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = $"Version {v?.Major}.{v?.Minor}.{v?.Build} (not released)";
         _tray = new Tray(this);
@@ -51,11 +59,14 @@ public partial class MainWindow : Window
         _gameTimer.Tick += async (_, _) => await CheckGameAsync();
         _saveTimer.Tick += (_, _) => LocalStore.SaveHistory(_hist);
         Corner.Visibility = _settings.ShowMascot ? Visibility.Visible : Visibility.Collapsed;
+        Closing += (_, _) => _closing = true;
         Closed += (_, _) =>
         {
             _timer.Stop(); _gameTimer.Stop(); _saveTimer.Stop();
             EndRodeo();
             LocalStore.SaveHistory(_hist);
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnWindowsColors;
+            _strip?.Close();
             _tray.Dispose(); _sensors.Dispose();
         };
     }
@@ -80,6 +91,7 @@ public partial class MainWindow : Window
         _gameTimer.Start();
         _saveTimer.Start();
         await TickAsync();
+        if (_settings.WatchStrip) ToggleStrip(true);
         AskForAdminOnce();
         if (Network.CanUse) _ = TempData.UpdateAsync();
     }
@@ -159,7 +171,31 @@ public partial class MainWindow : Window
         SetStatus(worst, text);
         _tray.Update(worst, "Cowboy Cooling: " + text);
         RenderSelected(fromTick: true);
+        _strip?.Show(main.Where(m => m.Part.TempC is not null).Select(m => (Label(m.Part), m.Part.TempC!.Value, m.Level)).ToList(), _settings.Unit);
     }
+
+    private void OnWindowsColors(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        if (_settings.ThemeMode != "windows") return;
+        Dispatcher.BeginInvoke(() => { Theme.Apply(Theme.WindowsUsesLight()); RenderSelected(); });
+    }
+
+    /// <summary>Opens or closes the Watch strip (a small window, always on top, with live temperatures only).</summary>
+    private void ToggleStrip(bool open)
+    {
+        if (open && _strip is null)
+        {
+            _strip = new WatchStrip(_settings);
+            _strip.Closed += (_, _) => { _strip = null; if (IsLoaded && !_closing) { _settings.WatchStrip = false; _settings.Save(); RenderSelected(); } };
+            _strip.Show();
+            Evaluate();
+        }
+        else if (!open) _strip?.Close();
+        _settings.WatchStrip = open; _settings.Save();
+    }
+
+    private bool _closing;
+    private void OnStrip(object sender, RoutedEventArgs e) { ToggleStrip(_strip is null); RenderSelected(); }
 
     private static string Label(MainPart p) => p.Kind switch
     {
@@ -322,7 +358,8 @@ public partial class MainWindow : Window
     private UIElement Overview()
     {
         if (_main.Count == 0) return Waiting();
-        var wrap = new WrapPanel();
+        var tall = IsTall;
+        Panel wrap = tall ? new StackPanel() : new WrapPanel();
         foreach (var (p, lines, level, key) in _main)
         {
             var body = new StackPanel();
@@ -347,7 +384,7 @@ public partial class MainWindow : Window
                     ? "Windows lets me read the CPU temperature only with admin rights. See Settings > About."
                     : "This part does not report a temperature.", 12, "MutedBrush"));
             }
-            wrap.Children.Add(Views.Card(body, 270));
+            wrap.Children.Add(Views.Card(body, tall ? double.NaN : 270));
         }
         if (_main.Any(m => m.Lines.Source == LimitSource.GeneralEstimate))
         {
@@ -488,7 +525,7 @@ public partial class MainWindow : Window
             if (points.Count == 0) continue;
             var body = new StackPanel();
             body.Children.Add(Views.Text($"{Label(p)}: highest {Temperature.Format(points.Max(x => x.MaxC), _settings.Unit)}", 15, "SandBrush", true));
-            body.Children.Add(Views.Chart(points, lines.Lines, _settings.Unit, timeFormat));
+            body.Children.Add(Views.Chart(points, lines.Lines, _settings.Unit, timeFormat, IsTall ? 300 : 160));
             panel.Children.Add(Views.Card(body));
         }
         if (panel.Children.Count == 0) return Views.Note("No history yet. I save a point every 10 seconds while the program runs. History stays on this PC.");
@@ -626,6 +663,25 @@ public partial class MainWindow : Window
     private UIElement Display()
     {
         var body = new StackPanel();
+        body.Children.Add(Views.Text("Colors", 15, "SandBrush", true));
+        var themes = new WrapPanel { Margin = new Thickness(0, 6, 0, 12) };
+        foreach (var (text, mode, tip) in new[]
+        {
+            ("Same as Windows", "windows", "Uses light colors when Windows apps are light, and dark colors when they are dark. Changes by itself when you change Windows."),
+            ("Dark (Desert Night)", "dark", "Dark blue night colors. Good in a dark room."),
+            ("Light (Desert Sand)", "light", "Warm sand colors. Good in a bright room."),
+        })
+        {
+            var b = new Button { Content = text, ToolTip = tip, Style = (Style)FindResource(_settings.ThemeMode == mode ? "MainButton" : "GhostButton"), Margin = new Thickness(0, 0, 8, 8) };
+            b.Click += (_, _) => { _settings.ThemeMode = mode; _settings.Save(); Theme.Apply(Theme.IsLight(mode)); RenderSelected(); };
+            themes.Children.Add(b);
+        }
+        body.Children.Add(themes);
+        body.Children.Add(Views.Text("Watch strip", 15, "SandBrush", true));
+        body.Children.Add(Views.Text("A small window that stays on top of other windows and shows only the live temperatures. Put it on a second monitor (for example a vertical one) while you play. Drag it to move it. Right-click it to close it.", 12, "MutedBrush"));
+        var strip = new Button { Content = _strip is null ? "Open the Watch strip" : "Close the Watch strip", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
+        strip.Click += OnStrip;
+        body.Children.Add(strip);
         body.Children.Add(Views.Text("Temperature unit", 15, "SandBrush", true));
         var units = new WrapPanel { Margin = new Thickness(0, 6, 0, 12) };
         foreach (var (text, unit) in new[] { ("°C", TempUnit.Celsius), ("°F", TempUnit.Fahrenheit) })

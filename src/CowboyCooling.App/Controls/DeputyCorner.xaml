@@ -20,24 +20,24 @@
             </Grid.RowDefinitions>
 
             <!-- 8-bit frame: ice outer line, dark inner line, square corners with the corner pixel cut out -->
-            <Border Grid.Row="0" BorderBrush="{StaticResource AccentBrush}" BorderThickness="3" SnapsToDevicePixels="True">
-                <Border BorderBrush="{StaticResource OutlineBrush}" BorderThickness="3" Background="{StaticResource BubbleBrush}" Padding="12,10" SnapsToDevicePixels="True">
-                    <c:PixelText x:Name="BubbleText" PixelSize="2" Foreground="{StaticResource OutlineBrush}" Width="240"/>
+            <Border Grid.Row="0" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="3" SnapsToDevicePixels="True">
+                <Border BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="3" Background="{DynamicResource BubbleBrush}" Padding="12,10" SnapsToDevicePixels="True">
+                    <c:PixelText x:Name="BubbleText" PixelSize="2" Foreground="{DynamicResource OutlineBrush}" Width="240"/>
                 </Border>
             </Border>
-            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{StaticResource BgBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{StaticResource BgBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{StaticResource BgBrush}" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
-            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{StaticResource BgBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{DynamicResource BgBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{DynamicResource BgBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{DynamicResource BgBrush}" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+            <Rectangle Grid.Row="0" Width="3" Height="3" Fill="{DynamicResource BgBrush}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
 
             <!-- Stair-step tail that points down to Deputy's hat -->
             <Canvas Grid.Row="1" Width="18" Height="12" HorizontalAlignment="Right" Margin="0,-3,44,0" SnapsToDevicePixels="True">
-                <Rectangle Canvas.Left="0" Canvas.Top="0" Width="18" Height="3" Fill="{StaticResource OutlineBrush}"/>
-                <Rectangle Canvas.Left="3" Canvas.Top="0" Width="12" Height="3" Fill="{StaticResource BubbleBrush}"/>
-                <Rectangle Canvas.Left="3" Canvas.Top="3" Width="12" Height="3" Fill="{StaticResource OutlineBrush}"/>
-                <Rectangle Canvas.Left="6" Canvas.Top="3" Width="6" Height="3" Fill="{StaticResource BubbleBrush}"/>
-                <Rectangle Canvas.Left="6" Canvas.Top="6" Width="6" Height="3" Fill="{StaticResource OutlineBrush}"/>
-                <Rectangle Canvas.Left="9" Canvas.Top="9" Width="3" Height="3" Fill="{StaticResource AccentBrush}"/>
+                <Rectangle Canvas.Left="0" Canvas.Top="0" Width="18" Height="3" Fill="{DynamicResource OutlineBrush}"/>
+                <Rectangle Canvas.Left="3" Canvas.Top="0" Width="12" Height="3" Fill="{DynamicResource BubbleBrush}"/>
+                <Rectangle Canvas.Left="3" Canvas.Top="3" Width="12" Height="3" Fill="{DynamicResource OutlineBrush}"/>
+                <Rectangle Canvas.Left="6" Canvas.Top="3" Width="6" Height="3" Fill="{DynamicResource BubbleBrush}"/>
+                <Rectangle Canvas.Left="6" Canvas.Top="6" Width="6" Height="3" Fill="{DynamicResource OutlineBrush}"/>
+                <Rectangle Canvas.Left="9" Canvas.Top="9" Width="3" Height="3" Fill="{DynamicResource AccentBrush}"/>
             </Canvas>
         </Grid>
 

@@ -82,9 +82,9 @@ public static class Views
     }
 
     /// <summary>A history graph: the highest temperature per slot, with the Hot and Danger lines dashed.</summary>
-    public static UIElement Chart(IReadOnlyList<CowboyCooling.Core.History.HistoryPoint> points, ThresholdSet lines, TempUnit unit, string timeFormat)
+    public static UIElement Chart(IReadOnlyList<CowboyCooling.Core.History.HistoryPoint> points, ThresholdSet lines, TempUnit unit, string timeFormat, double h = 160)
     {
-        const double w = 620, h = 160;
+        const double w = 620;
         var canvas = new Canvas { Width = w + 60, Height = h + 24, ClipToBounds = true };
         if (points.Count == 0) return Text("No values yet.", 12, "MutedBrush");
         var lo = Math.Min(points.Min(p => p.AvgC), lines.Warm) - 5;
