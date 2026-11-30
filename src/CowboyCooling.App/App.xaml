@@ -4,6 +4,8 @@
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <!-- Desert Night palette -->
+        <Visibility x:Key="MoonVisibility">Visible</Visibility>
+        <Visibility x:Key="SunVisibility">Collapsed</Visibility>
         <SolidColorBrush x:Key="BgBrush" Color="#0F1F1E"/>
         <SolidColorBrush x:Key="SidebarBrush" Color="#132826"/>
         <SolidColorBrush x:Key="CardBrush" Color="#17302D"/>

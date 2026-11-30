@@ -55,5 +55,8 @@ public static class Theme
             if (Application.Current.Resources[key] is SolidColorBrush { IsFrozen: false } brush) brush.Color = color;
             else Application.Current.Resources[key] = new SolidColorBrush(color);
         }
+        // Night sky (moon and stars) in dark colors, setting sun in light colors.
+        Application.Current.Resources["MoonVisibility"] = light ? Visibility.Collapsed : Visibility.Visible;
+        Application.Current.Resources["SunVisibility"] = light ? Visibility.Visible : Visibility.Collapsed;
     }
 }

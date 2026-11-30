@@ -42,8 +42,22 @@
         </Border>
 
         <!-- Content: page title, subtabs, and a bottom row for Deputy (he never covers buttons). -->
-        <!-- Setting sun behind the mesas, to the left of Deputy. -->
-        <Grid Grid.Column="1" Width="150" Height="150" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,330,10" IsHitTestVisible="False">
+        <!-- Dark theme: crescent moon and small pixel stars above the mesas. -->
+        <Canvas Grid.Column="1" Width="420" Height="230" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,250,40"
+                IsHitTestVisible="False" Visibility="{DynamicResource MoonVisibility}">
+            <Ellipse Canvas.Left="120" Canvas.Top="40" Width="150" Height="150" Fill="{DynamicResource CardBrush}" Opacity="0.9"/>
+            <Ellipse Canvas.Left="150" Canvas.Top="70" Width="90" Height="90" Fill="{DynamicResource DesertSandBrush}"/>
+            <Ellipse Canvas.Left="174" Canvas.Top="58" Width="90" Height="90" Fill="{DynamicResource BgBrush}"/>
+            <Rectangle Canvas.Left="30" Canvas.Top="30" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
+            <Rectangle Canvas.Left="90" Canvas.Top="120" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+            <Rectangle Canvas.Left="300" Canvas.Top="20" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
+            <Rectangle Canvas.Left="360" Canvas.Top="90" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+            <Rectangle Canvas.Left="270" Canvas.Top="150" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+            <Rectangle Canvas.Left="10" Canvas.Top="160" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+        </Canvas>
+        <!-- Light theme: setting sun behind the mesas, to the left of Deputy. -->
+        <Grid Grid.Column="1" Width="150" Height="150" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,330,10" IsHitTestVisible="False"
+              Visibility="{DynamicResource SunVisibility}">
             <Ellipse Fill="{DynamicResource PeachBrush}" Opacity="0.15" Margin="-24"/>
             <Grid>
                 <Grid.Clip><EllipseGeometry Center="75,75" RadiusX="75" RadiusY="75"/></Grid.Clip>
