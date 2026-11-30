@@ -42,34 +42,39 @@
         </Border>
 
         <!-- Content: page title, subtabs, and a bottom row for Deputy (he never covers buttons). -->
-        <!-- Dark theme: crescent moon and small pixel stars above the mesas. -->
-        <Canvas Grid.Column="1" Width="420" Height="230" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,250,40"
-                IsHitTestVisible="False" Visibility="{DynamicResource MoonVisibility}">
-            <Ellipse Canvas.Left="120" Canvas.Top="40" Width="150" Height="150" Fill="{DynamicResource CardBrush}" Opacity="0.9"/>
-            <Ellipse Canvas.Left="150" Canvas.Top="70" Width="90" Height="90" Fill="{DynamicResource DesertSandBrush}"/>
-            <Ellipse Canvas.Left="174" Canvas.Top="58" Width="90" Height="90" Fill="{DynamicResource BgBrush}"/>
-            <Rectangle Canvas.Left="30" Canvas.Top="30" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
-            <Rectangle Canvas.Left="90" Canvas.Top="120" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
-            <Rectangle Canvas.Left="300" Canvas.Top="20" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
-            <Rectangle Canvas.Left="360" Canvas.Top="90" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
-            <Rectangle Canvas.Left="270" Canvas.Top="150" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
-            <Rectangle Canvas.Left="10" Canvas.Top="160" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
-        </Canvas>
-        <!-- Light theme: setting sun behind the mesas, to the left of Deputy. -->
-        <Grid Grid.Column="1" Width="150" Height="150" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,330,10" IsHitTestVisible="False"
-              Visibility="{DynamicResource SunVisibility}">
-            <Ellipse Fill="{DynamicResource PeachBrush}" Opacity="0.15" Margin="-24"/>
-            <Grid>
-                <Grid.Clip><EllipseGeometry Center="75,75" RadiusX="75" RadiusY="75"/></Grid.Clip>
-                <Rectangle Fill="{DynamicResource PeachBrush}"/>
-                <Rectangle Fill="{DynamicResource SandBrush}" Height="6" VerticalAlignment="Top" Margin="0,78,0,0"/>
-                <Rectangle Fill="{DynamicResource SandBrush}" Height="9" VerticalAlignment="Top" Margin="0,94,0,0"/>
-                <Rectangle Fill="{DynamicResource SandBrush}" Height="12" VerticalAlignment="Top" Margin="0,113,0,0"/>
+        <!-- Normal sky. Hidden while a holiday sky shows. -->
+        <Grid x:Name="NormalSky" Grid.Column="1" IsHitTestVisible="False">
+            <!-- Dark theme: crescent moon and small pixel stars above the mesas. -->
+            <Canvas Width="420" Height="230" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,250,40"
+                    IsHitTestVisible="False" Visibility="{DynamicResource MoonVisibility}">
+                <Ellipse Canvas.Left="120" Canvas.Top="40" Width="150" Height="150" Fill="{DynamicResource CardBrush}" Opacity="0.9"/>
+                <Ellipse Canvas.Left="150" Canvas.Top="70" Width="90" Height="90" Fill="{DynamicResource DesertSandBrush}"/>
+                <Ellipse Canvas.Left="174" Canvas.Top="58" Width="90" Height="90" Fill="{DynamicResource BgBrush}"/>
+                <Rectangle Canvas.Left="30" Canvas.Top="30" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
+                <Rectangle Canvas.Left="90" Canvas.Top="120" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+                <Rectangle Canvas.Left="300" Canvas.Top="20" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
+                <Rectangle Canvas.Left="360" Canvas.Top="90" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+                <Rectangle Canvas.Left="270" Canvas.Top="150" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+                <Rectangle Canvas.Left="10" Canvas.Top="160" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+            </Canvas>
+            <!-- Light theme: setting sun behind the mesas, to the left of Deputy. -->
+            <Grid Width="150" Height="150" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,330,10" IsHitTestVisible="False"
+                  Visibility="{DynamicResource SunVisibility}">
+                <Ellipse Fill="{DynamicResource PeachBrush}" Opacity="0.15" Margin="-24"/>
+                <Grid>
+                    <Grid.Clip><EllipseGeometry Center="75,75" RadiusX="75" RadiusY="75"/></Grid.Clip>
+                    <Rectangle Fill="{DynamicResource PeachBrush}"/>
+                    <Rectangle Fill="{DynamicResource SandBrush}" Height="6" VerticalAlignment="Top" Margin="0,78,0,0"/>
+                    <Rectangle Fill="{DynamicResource SandBrush}" Height="9" VerticalAlignment="Top" Margin="0,94,0,0"/>
+                    <Rectangle Fill="{DynamicResource SandBrush}" Height="12" VerticalAlignment="Top" Margin="0,113,0,0"/>
+                </Grid>
             </Grid>
         </Grid>
         <!-- Flat mesa and butte horizon along the bottom of the page area. -->
         <Path Grid.Column="1" VerticalAlignment="Bottom" Height="110" Stretch="Fill" IsHitTestVisible="False" Fill="{DynamicResource MesaBrush}"
               Data="M0,100 L0,70 L60,70 L70,62 L150,62 L160,70 L260,70 L268,40 L276,34 L330,34 L338,40 L346,70 L470,70 L478,55 L560,55 L568,70 L700,70 L708,20 L716,14 L748,14 L756,20 L764,70 L880,70 L888,58 L990,58 L998,70 L1000,70 L1000,100 Z"/>
+        <!-- Holiday sky and props (Halloween, Christmas, ...), drawn in code from the PC clock. -->
+        <Grid x:Name="HolidaySky" Grid.Column="1" IsHitTestVisible="False"/>
         <Grid Grid.Column="1" Margin="28,20,20,8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

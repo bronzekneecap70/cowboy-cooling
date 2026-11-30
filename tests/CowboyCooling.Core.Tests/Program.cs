@@ -6,7 +6,8 @@ using CowboyCooling.Core.Art;
 var tests = typeof(Tests).GetMethods(BindingFlags.Public | BindingFlags.Static)
     .Concat(typeof(PartTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
     .Concat(typeof(FontTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
-    .Concat(typeof(HistoryTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
+    .Concat(typeof(HistoryTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
+    .Concat(typeof(HolidayTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
 var failed = 0;
 foreach (var t in tests)
 {
@@ -265,3 +266,69 @@ static class HistoryTests
         Check(r.End(T0.AddSeconds(30)) is null, "short sessions give no report");
     }
 }
+
+static class HolidayTests
+{
+    static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+
+    private static Holiday At(int y, int m, int d) => Holidays.Active(new DateOnly(y, m, d));
+
+    public static void EasterDatesAreCorrect()
+    {
+        Check(new DateOnly(2025, 4, 20) == Holidays.EasterSunday(2025), "Holidays.EasterSunday(2025)");
+        Check(new DateOnly(2026, 4, 5) == Holidays.EasterSunday(2026), "Holidays.EasterSunday(2026)");
+        Check(new DateOnly(2027, 3, 28) == Holidays.EasterSunday(2027), "Holidays.EasterSunday(2027)");
+        Check(new DateOnly(2038, 4, 25) == Holidays.EasterSunday(2038), "Holidays.EasterSunday(2038)");
+        Check(new DateOnly(2285, 3, 22) == Holidays.EasterSunday(2285), "Holidays.EasterSunday(2285)");
+    }
+
+    public static void ThanksgivingIsFourthThursday()
+    {
+        Check(new DateOnly(2026, 11, 26) == Holidays.FourthThursdayOfNovember(2026), "Holidays.FourthThursdayOfNovember(2026)");
+        Check(new DateOnly(2027, 11, 25) == Holidays.FourthThursdayOfNovember(2027), "Holidays.FourthThursdayOfNovember(2027)");
+        Check(new DateOnly(2029, 11, 22) == Holidays.FourthThursdayOfNovember(2029), "Holidays.FourthThursdayOfNovember(2029)");
+    }
+
+    public static void WindowIsWeekBeforeToDayAfter()
+    {
+        Check(Holiday.None == At(2026, 10, 23), "Oct 23");
+        Check(Holiday.Halloween == At(2026, 10, 24), "Oct 24");
+        Check(Holiday.Halloween == At(2026, 11, 1), "Nov 1");
+        Check(Holiday.None == At(2026, 11, 2), "Nov 2");
+        Check(Holiday.July4 == At(2026, 7, 5), "Jul 5");
+        Check(Holiday.None == At(2026, 7, 6), "Jul 6");
+    }
+
+    public static void ChristmasAndNewYearShareTheEndOfDecember()
+    {
+        Check(Holiday.Christmas == At(2026, 12, 18), "Dec 18");
+        Check(Holiday.Christmas == At(2026, 12, 25), "Dec 25");
+        Check(Holiday.Christmas == At(2026, 12, 26), "Dec 26");
+        Check(Holiday.NewYear == At(2026, 12, 27), "Dec 27");
+        Check(Holiday.NewYear == At(2027, 1, 2), "Jan 2");
+        Check(Holiday.None == At(2027, 1, 3), "Jan 3");
+    }
+
+    public static void ThanksgivingAndEasterMove()
+    {
+        Check(Holiday.Thanksgiving == At(2026, 11, 27), "day after Thanksgiving 2026");
+        Check(Holiday.None == At(2026, 11, 28), "two days after");
+        Check(Holiday.Easter == At(2026, 3, 29), "week before Easter 2026");
+        Check(Holiday.StPatrick == At(2027, 3, 18), "day after St. Patrick's 2027 (Easter Mar 28)");
+        Check(Holiday.Easter == At(2027, 3, 21), "Easter week 2027");
+    }
+
+    public static void QuotesAreFirstPerson()
+    {
+        foreach (var h in Enum.GetValues<Holiday>())
+            foreach (var q in Holidays.Quotes(h))
+                Check(!q.Contains("Deputy", StringComparison.OrdinalIgnoreCase), $"{h}: Deputy speaks in the first person");
+    }
+
+    public static void EveryHolidayHasQuotes()
+    {
+        foreach (var h in Enum.GetValues<Holiday>().Where(h => h != Holiday.None))
+            Check(Holidays.Quotes(h).Count >= 3, $"{h} quotes");
+    }
+}
+

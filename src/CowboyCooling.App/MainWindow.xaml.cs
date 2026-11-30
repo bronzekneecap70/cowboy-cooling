@@ -59,6 +59,9 @@ public partial class MainWindow : Window
         _gameTimer.Tick += async (_, _) => await CheckGameAsync();
         _saveTimer.Tick += (_, _) => LocalStore.SaveHistory(_hist);
         Corner.Visibility = _settings.ShowMascot ? Visibility.Visible : Visibility.Collapsed;
+        HolidayCostume.Changed += OnHoliday;
+        HolidayCostume.Start(() => _settings.HolidayCostumes);
+        OnHoliday();
         Closing += (_, _) => _closing = true;
         Closed += (_, _) =>
         {
@@ -172,6 +175,16 @@ public partial class MainWindow : Window
         _tray.Update(worst, "Cowboy Cooling: " + text);
         RenderSelected(fromTick: true);
         _strip?.Show(main.Where(m => m.Part.TempC is not null).Select(m => (Label(m.Part), m.Part.TempC!.Value, m.Level)).ToList(), _settings.Unit);
+    }
+
+    /// <summary>Holiday costume and background on or off (from the PC clock).</summary>
+    private void OnHoliday()
+    {
+        var h = HolidayCostume.Current;
+        HolidaySky.Children.Clear();
+        if (CowboyCooling.App.HolidaySky.Build(h, DateTime.Now) is { } sky) HolidaySky.Children.Add(sky);
+        NormalSky.Visibility = h == Holiday.None ? Visibility.Visible : Visibility.Collapsed;
+        Corner.HolidayChanged();
     }
 
     private void OnWindowsColors(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
@@ -588,6 +601,12 @@ public partial class MainWindow : Window
             RenderSelected();
         };
         body.Children.Add(b);
+        body.Children.Add(Views.Text("Holiday costumes", 15, "SandBrush", true));
+        body.Children.Add(Views.Text("From one week before a holiday to one day after it, Deputy and Chilly Filly wear a costume and the background changes: Halloween, Christmas, New Year, Valentine's Day, St. Patrick's Day, Easter, 4th of July and Thanksgiving. I use only the clock of this PC."
+            + (HolidayCostume.Current != Holiday.None ? $" Now: {Holidays.Name(HolidayCostume.Current)}." : ""), 12, "MutedBrush"));
+        var hc = new Button { Content = _settings.HolidayCostumes ? "Turn costumes off" : "Turn costumes on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
+        hc.Click += (_, _) => { _settings.HolidayCostumes = !_settings.HolidayCostumes; _settings.Save(); HolidayCostume.Refresh(); RenderSelected(); };
+        body.Children.Add(hc);
         body.Children.Add(Views.Text("8-bit sounds come in a later version. They will be off by default.", 12, "MutedBrush"));
         return Views.Card(body);
     }

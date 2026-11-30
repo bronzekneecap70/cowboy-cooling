@@ -58,6 +58,17 @@ public partial class DeputyCorner : UserControl
     private void UpdateFrames()
     {
         var hot = _level >= AlertLevel.Hot;
+        var holiday = Services.HolidayCostume.Current;
+        if (holiday != Holiday.None && _level == AlertLevel.Ok)
+        {
+            // Holiday costume: one frame each; the bounce moves the whole sprite by one art pixel.
+            var name = holiday.ToString().ToLowerInvariant();
+            Deputy.Frame = "deputy_" + name;
+            Filly.Frame = "filly_" + name;
+            Deputy.RenderTransform = new System.Windows.Media.TranslateTransform(0, _up ? -Deputy.Scale : 0);
+            return;
+        }
+        Deputy.RenderTransform = null;
         Deputy.Frame = hot ? "deputy_hot"
             : _level == AlertLevel.Warm ? "deputy_warm"
             : _deputyAct ?? (_up ? "deputy_idle" : "deputy_ok");
@@ -73,7 +84,7 @@ public partial class DeputyCorner : UserControl
     /// <summary>A short idle action while all is quiet: Deputy tips his hat or spins his lasso, the filly eats or naps.</summary>
     private async Task PlayActionAsync()
     {
-        if (_busy || _level != AlertLevel.Ok || !Animate) return;
+        if (_busy || _level != AlertLevel.Ok || !Animate || Services.HolidayCostume.Current != Holiday.None) return;
         _busy = true;
         try
         {
@@ -113,7 +124,8 @@ public partial class DeputyCorner : UserControl
             ScheduleAction();
         }
         Ride.X = 0;
-        Say(DeputyQuotes.Catchphrase);
+        var holidayQuotes = Holidays.Quotes(Services.HolidayCostume.Current);
+        Say(holidayQuotes.Count > 0 ? holidayQuotes[0] : DeputyQuotes.Catchphrase);
         ScheduleIdle();
     }
 
@@ -124,7 +136,15 @@ public partial class DeputyCorner : UserControl
         _idle.Start();
     }
 
-    private void SayIdle() => Say(_last = DeputyQuotes.NextIdle(_random, _last));
+    private void SayIdle() => Say(Services.HolidayCostume.MaybeQuote(_random) ?? (_last = DeputyQuotes.NextIdle(_random, _last)));
+
+    /// <summary>Puts the holiday costume on (or takes it off) and says a holiday line.</summary>
+    public void HolidayChanged()
+    {
+        UpdateFrames();
+        var quotes = Holidays.Quotes(Services.HolidayCostume.Current);
+        if (quotes.Count > 0 && IsLoaded) Say(quotes[0]);
+    }
 
     /// <summary>Shows a new speech bubble. The pixel font writes it in capital letters.</summary>
     public void Say(string text)

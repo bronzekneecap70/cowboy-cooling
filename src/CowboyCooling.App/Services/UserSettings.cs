@@ -12,6 +12,7 @@ public sealed class UserSettings
     public bool AdminAsked { get; set; }
     public bool RodeoMode { get; set; } = true;
     public bool ShowMascot { get; set; } = true;
+    public bool HolidayCostumes { get; set; } = true;
     /// <summary>"windows" (follow Windows), "dark" or "light".</summary>
     public string ThemeMode { get; set; } = "windows";
     public bool WatchStrip { get; set; }
