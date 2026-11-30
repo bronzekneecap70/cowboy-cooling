@@ -50,6 +50,22 @@ public partial class MessageDialog : Window
         return result;
     }
 
+    /// <summary>A question that the user can only answer with Yes after ticking a check box (for risky actions).</summary>
+    public static bool AskWithCheck(Window? owner, string title, string body, string check, string yes, string no)
+    {
+        var d = Create(owner, title, body);
+        var box = new System.Windows.Controls.CheckBox { Content = check, Margin = new Thickness(0, 14, 0, 0), Foreground = (System.Windows.Media.Brush)d.FindResource("TextBrush") };
+        ((System.Windows.Controls.Panel)d.BodyText.Parent).Children.Insert(((System.Windows.Controls.Panel)d.BodyText.Parent).Children.IndexOf(d.BodyText) + 1, box);
+        d.OkButton.Content = yes;
+        d.OkButton.IsEnabled = false;
+        d.OkButton.IsDefault = false;
+        box.Checked += (_, _) => d.OkButton.IsEnabled = true;
+        box.Unchecked += (_, _) => d.OkButton.IsEnabled = false;
+        d.NoButton.Content = no;
+        d.NoButton.Visibility = Visibility.Visible;
+        return d.ShowDialog() == true;
+    }
+
     private static MessageDialog Create(Window? owner, string title, string body)
     {
         var d = new MessageDialog();

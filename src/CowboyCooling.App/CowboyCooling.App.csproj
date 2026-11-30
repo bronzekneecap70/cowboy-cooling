@@ -33,6 +33,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Vortice.D3DCompiler" Version="3.6.2" />
+    <PackageReference Include="Vortice.Direct3D11" Version="3.6.2" />
     <ProjectReference Include="..\CowboyCooling.Core\CowboyCooling.Core.csproj" />
     <!-- Sensor reading (MPL-2.0). Reads only. -->
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />

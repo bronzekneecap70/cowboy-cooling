@@ -9,7 +9,8 @@ var tests = typeof(Tests).GetMethods(BindingFlags.Public | BindingFlags.Static)
     .Concat(typeof(HistoryTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
     .Concat(typeof(HolidayTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
     .Concat(typeof(CheckupTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
-    .Concat(typeof(FanTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
+    .Concat(typeof(FanTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
+    .Concat(typeof(StressTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
 var failed = 0;
 foreach (var t in tests)
 {
@@ -406,5 +407,24 @@ static class FanTests
         Check(!new CowboyCooling.Core.Fans.FanCurve(new[] { new CowboyCooling.Core.Fans.FanPoint(40, 60), new CowboyCooling.Core.Fans.FanPoint(60, 40) }).IsValid(), "speed may not go down as temp goes up");
         Check(!CowboyCooling.Core.Fans.FanSafety.ShouldWrite(50, 51), "small change is not written");
         Check(CowboyCooling.Core.Fans.FanSafety.ShouldWrite(50, 53), "bigger change is written");
+    }
+}
+
+static class StressTests
+{
+    static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+    static CowboyCooling.Core.Stress.StressStop Run(double sec, double? temp, double? rpm, int missing = 0) =>
+        CowboyCooling.Core.Stress.StressRules.Check(new(sec, temp, 83, 90, new[] { rpm }), missing);
+
+    public static void StopRules()
+    {
+        Check(Run(10, 60, 1500) == CowboyCooling.Core.Stress.StressStop.None, "normal: keep going");
+        Check(Run(10, 83, 1500) == CowboyCooling.Core.Stress.StressStop.Hot, "Hot stops at once");
+        Check(Run(10, 91, 1500) == CowboyCooling.Core.Stress.StressStop.Danger, "Danger stops at once");
+        Check(Run(10, 50, 0) == CowboyCooling.Core.Stress.StressStop.None, "zero-RPM while cool is normal");
+        Check(Run(10, 70, 0) == CowboyCooling.Core.Stress.StressStop.FanStopped, "stopped fan while warm");
+        Check(Run(10, null, 1500, 1) == CowboyCooling.Core.Stress.StressStop.None, "one missing reading is allowed");
+        Check(Run(10, null, 1500, 2) == CowboyCooling.Core.Stress.StressStop.NoTemperature, "never run blind");
+        Check(Run(180, 70, 1500) == CowboyCooling.Core.Stress.StressStop.Done, "3 minutes");
     }
 }

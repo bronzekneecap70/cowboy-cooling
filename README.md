@@ -9,7 +9,7 @@ Not released yet.
 - Sends nothing about your PC. No hardware data, no user name, no PC name. Every new copy starts Offline.
 - Offline it uses general temperature ranges (`data/temps/general.json`, built in). Online it downloads the
   parts lists (`data/temps/parts/`) and looks up your parts on your PC.
-- Sensors: LibreHardwareMonitor (MPL-2.0). The CPU temperature needs admin rights; the program asks one time.
+- Sensors: LibreHardwareMonitor (MPL-2.0). Graphics card stress test: Vortice.Windows (MIT). The CPU temperature needs admin rights; the program asks one time.
 
 ## Build (Windows, .NET 8 SDK)
 

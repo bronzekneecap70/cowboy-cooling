@@ -69,6 +69,7 @@ public partial class MainWindow : Window
             _timer.Stop(); _gameTimer.Stop(); _saveTimer.Stop();
             EndRodeo();
             LocalStore.SaveHistory(_hist);
+            _stress?.Dispose();
             Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnWindowsColors;
             _strip?.Close();
             _tray.Dispose(); _sensors.Dispose();
@@ -182,6 +183,7 @@ public partial class MainWindow : Window
         _tray.Update(worst, "Cowboy Cooling: " + text);
         RenderSelected(fromTick: true);
         DriveFans();
+        WatchStress();
         _strip?.Show(main.Where(m => m.Part.TempC is not null).Select(m => (Label(m.Part), m.Part.TempC!.Value, m.Level)).ToList(), _settings.Unit);
     }
 
@@ -438,6 +440,7 @@ public partial class MainWindow : Window
             panel.Children.Add(Views.Card(Views.SensorTable(fans, _settings.Unit)));
             return panel;
         }
+        if (type == PartType.Gpu) panel.Children.Add(StressCard());
         foreach (var part in _readings.Where(r => r.Part == type).GroupBy(r => r.PartId))
         {
             var body = new StackPanel();
@@ -794,7 +797,7 @@ public partial class MainWindow : Window
             };
             body.Children.Add(b);
         }
-        body.Children.Add(Views.Text("\nLicenses: Rye font by Sorkin Type (SIL Open Font License 1.1). LibreHardwareMonitor (Mozilla Public License 2.0).", 12, "MutedBrush"));
+        body.Children.Add(Views.Text("\nLicenses: Rye font by Sorkin Type and Zilla Slab font by Mozilla (SIL Open Font License 1.1). LibreHardwareMonitor (Mozilla Public License 2.0). Vortice.Windows for the graphics card stress test (MIT License).", 12, "MutedBrush"));
         return Views.Card(body);
     }
 
