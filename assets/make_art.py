@@ -346,7 +346,9 @@ def write_icon():
         for x in range(36):
             corner = min(x, 35 - x) + min(y, 35 - y)
             if corner >= 3:
-                tile.putpixel((x, y), (30, 42, 64, 255))
+                edge = corner == 3 or min(x, 35 - x) == 0 or min(y, 35 - y) == 0
+                # "Turquoise night" tile with a turquoise rim (owner look 2026-11-30)
+                tile.putpixel((x, y), (63, 193, 176, 255) if edge else (23, 48, 45, 255))
     tile.paste(head, (2, 3), head)
     sizes = [16, 24, 32, 48, 64, 128, 256]
     big = tile.resize((288, 288), Image.NEAREST)
