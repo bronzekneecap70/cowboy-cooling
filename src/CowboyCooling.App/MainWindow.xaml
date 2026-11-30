@@ -42,6 +42,22 @@
         </Border>
 
         <!-- Content: page title, subtabs, and a bottom row for Deputy (he never covers buttons). -->
+        <Rectangle Grid.Column="1" IsHitTestVisible="False" Opacity="{DynamicResource PlankOpacity}">
+            <Rectangle.Fill>
+                <DrawingBrush TileMode="Tile" Viewport="0,0,240,36" ViewportUnits="Absolute" Stretch="None">
+                    <DrawingBrush.Drawing>
+                        <GeometryDrawing Brush="{DynamicResource LineBrush}">
+                            <GeometryDrawing.Geometry>
+                                <GeometryGroup>
+                                    <RectangleGeometry Rect="0,35,240,1"/>
+                                    <RectangleGeometry Rect="160,0,1,35"/>
+                                </GeometryGroup>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                    </DrawingBrush.Drawing>
+                </DrawingBrush>
+            </Rectangle.Fill>
+        </Rectangle>
         <Grid Grid.Column="1" Margin="28,20,20,8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -73,5 +89,11 @@
                 <c:DeputyCorner x:Name="Corner" Grid.Column="1"/>
             </Grid>
         </Grid>
+
+        <UniformGrid Grid.ColumnSpan="2" Columns="3" Height="4" VerticalAlignment="Top" Panel.ZIndex="10" IsHitTestVisible="False">
+            <Rectangle Fill="#A8481E"/>
+            <Rectangle Fill="#E0B35A"/>
+            <Rectangle Fill="#4FB3A9"/>
+        </UniformGrid>
     </Grid>
 </Window>
