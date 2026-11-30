@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "kind": "gpu",
+  "note": "Maximum GPU temperature from the maker's spec page. Add only values from the maker's own pages. Empty until checked.",
+  "parts": []
+}

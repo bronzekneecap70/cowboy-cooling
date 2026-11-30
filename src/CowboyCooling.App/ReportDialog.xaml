@@ -83,11 +83,12 @@
 
             <TextBlock x:Name="ErrorText" Margin="18,10,18,0" FontSize="12" Foreground="{StaticResource DangerBrush}" Visibility="Collapsed"/>
             <TextBlock Style="{StaticResource Hint}" Margin="18,12,18,0"
-                       Text="Sending from the program comes in a later part. For now, Copy text puts your report on the clipboard. Nothing is sent."/>
+                       Text="Send goes through the Cowboy Cooling relay to a private inbox, only when you click it and the program is Online. It sends only what you see in this form. Copy text puts the report on the clipboard and sends nothing."/>
 
             <WrapPanel HorizontalAlignment="Right" Margin="18,16,18,18">
-                <Button Content="Cancel" Click="OnCancel" Style="{StaticResource GhostButton}" Margin="0,0,8,0"/>
-                <Button Content="Copy text" Click="OnCopy" Style="{StaticResource MainButton}"/>
+                <Button Content="Cancel" Click="OnCancel" Style="{StaticResource GhostButton}" Margin="0,0,8,8"/>
+                <Button Content="Copy text" Click="OnCopy" Style="{StaticResource GhostButton}" Margin="0,0,8,8"/>
+                <Button x:Name="SendButton" Content="Send" Click="OnSend" Style="{StaticResource MainButton}" Margin="0,0,0,8"/>
             </WrapPanel>
         </StackPanel>
     </Border>

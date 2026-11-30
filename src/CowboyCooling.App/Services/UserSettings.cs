@@ -1,0 +1,37 @@
+using System.IO;
+using System.Text.Json;
+using CowboyCooling.Core;
+
+namespace CowboyCooling.App.Services;
+
+/// <summary>The user's choices, in %LOCALAPPDATA%\CowboyCooling\settings.json. Stays on this PC.</summary>
+public sealed class UserSettings
+{
+    public TempUnit Unit { get; set; } = TempUnit.Celsius;
+    public int UpdateSeconds { get; set; } = 1;
+    public bool AdminAsked { get; set; }
+    public bool RodeoMode { get; set; } = true;
+
+    private static string FilePath => Path.Combine(AppData.Folder, "settings.json");
+
+    public static UserSettings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(FilePath)) ?? new UserSettings();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+        return new UserSettings();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(AppData.Folder);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+}

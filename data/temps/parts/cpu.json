@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "kind": "cpu",
+  "note": "Maximum operating temperature (TjMax) from the maker's spec page. Add only values from the maker's own pages.",
+  "parts": [
+    { "match": ["ryzen 7 9800x3d"], "maxC": 95, "source": "AMD product page" },
+    { "match": ["ryzen 9 9950x3d", "ryzen 9 9950x"], "maxC": 95, "source": "AMD product page" },
+    { "match": ["ryzen 7 7800x3d"], "maxC": 89, "source": "AMD product page" },
+    { "match": ["ryzen 9 7950x3d", "ryzen 9 7900x3d"], "maxC": 89, "source": "AMD product page" },
+    { "match": ["ryzen 9 7950x", "ryzen 9 7900x", "ryzen 7 7700x", "ryzen 5 7600x"], "maxC": 95, "source": "AMD product page" },
+    { "match": ["ryzen 7 5800x3d"], "maxC": 90, "source": "AMD product page" },
+    { "match": ["ryzen 7 5800x"], "maxC": 90, "source": "AMD product page" },
+    { "match": ["ryzen 5 5600x"], "maxC": 95, "source": "AMD product page" },
+    { "match": ["i9-14900k", "i7-14700k", "i5-14600k", "i9-13900k", "i7-13700k", "i5-13600k", "i9-12900k", "i7-12700k", "i5-12600k"], "maxC": 100, "source": "Intel ARK (TJUNCTION)" }
+  ]
+}

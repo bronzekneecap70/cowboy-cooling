@@ -6,7 +6,10 @@ and warns you when a part gets too hot. Deputy Degrees and his horse Chilly Fill
 Not released yet.
 
 - Reads and reports only. It never changes fan, clock, voltage, BIOS, driver or Windows settings.
-- Sends nothing. No hardware data, no user name, no PC name.
+- Sends nothing about your PC. No hardware data, no user name, no PC name. Every new copy starts Offline.
+- Offline it uses general temperature ranges (`data/temps/general.json`, built in). Online it downloads the
+  parts lists (`data/temps/parts/`) and looks up your parts on your PC.
+- Sensors: LibreHardwareMonitor (MPL-2.0). The CPU temperature needs admin rights; the program asks one time.
 
 ## Build (Windows, .NET 8 SDK)
 

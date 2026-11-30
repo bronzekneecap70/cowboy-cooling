@@ -5,7 +5,7 @@ using CowboyCooling.Core.Art;
 namespace CowboyCooling.App.Controls;
 
 /// <summary>
-/// Draws text in Deputy's 8-bit pixel font (always upper case). It wraps to the available width.
+/// Draws text in Deputy's 8-bit pixel font (Western poster style by default) (always upper case). It wraps to the available width.
 /// <see cref="VisibleChars"/> shows only the first characters, for the typewriter effect.
 /// </summary>
 public sealed class PixelText : FrameworkElement
@@ -22,6 +22,10 @@ public sealed class PixelText : FrameworkElement
         nameof(Foreground), typeof(Brush), typeof(PixelText),
         new FrameworkPropertyMetadata(Brushes.White, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty WesternProperty = DependencyProperty.Register(
+        nameof(Western), typeof(bool), typeof(PixelText),
+        new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty VisibleCharsProperty = DependencyProperty.Register(
         nameof(VisibleChars), typeof(int), typeof(PixelText),
         new FrameworkPropertyMetadata(int.MaxValue, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -29,6 +33,13 @@ public sealed class PixelText : FrameworkElement
     public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
     public double PixelSize { get => (double)GetValue(PixelSizeProperty); set => SetValue(PixelSizeProperty, value); }
     public Brush Foreground { get => (Brush)GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
+    /// <summary>True (default): Deputy's Western poster font. False: the plain 5x7 pixel font.</summary>
+    public bool Western { get => (bool)GetValue(WesternProperty); set => SetValue(WesternProperty, value); }
+
+    private int Advance => Western ? WesternFont.Advance : PixelFont.Advance;
+    private int LineAdvance => Western ? WesternFont.LineAdvance : PixelFont.LineAdvance;
+    private string[] Glyph(char c) => Western ? WesternFont.Glyph(c) : PixelFont.Glyph(c);
+
     public int VisibleChars { get => (int)GetValue(VisibleCharsProperty); set => SetValue(VisibleCharsProperty, value); }
 
     private IReadOnlyList<string> _lines = Array.Empty<string>();
@@ -47,11 +58,11 @@ public sealed class PixelText : FrameworkElement
         var px = PixelSize;
         var maxChars = double.IsInfinity(available.Width)
             ? int.MaxValue
-            : Math.Max(1, (int)((available.Width + px) / (PixelFont.Advance * px)));
+            : Math.Max(1, (int)((available.Width + px) / (Advance * px)));
         _lines = PixelFont.Wrap(Text ?? "", maxChars);
         var widest = _lines.Count == 0 ? 0 : _lines.Max(l => l.Length);
-        var width = Math.Max(0, widest * PixelFont.Advance * px - px);
-        var height = Math.Max(0, _lines.Count * PixelFont.LineAdvance * px - 3 * px);
+        var width = Math.Max(0, widest * Advance * px - px);
+        var height = Math.Max(0, _lines.Count * LineAdvance * px - 3 * px);
         return new Size(width, height);
     }
 
@@ -67,9 +78,9 @@ public sealed class PixelText : FrameworkElement
                 var line = _lines[li];
                 for (var ci = 0; ci < line.Length && left > 0; ci++, left--)
                 {
-                    var glyph = PixelFont.Glyph(line[ci]);
-                    var ox = ci * PixelFont.Advance * px;
-                    var oy = li * PixelFont.LineAdvance * px;
+                    var glyph = Glyph(line[ci]);
+                    var ox = ci * Advance * px;
+                    var oy = li * LineAdvance * px;
                     for (var y = 0; y < PixelFont.GlyphHeight; y++)
                     {
                         var row = glyph[y];

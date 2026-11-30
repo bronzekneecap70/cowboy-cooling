@@ -1,0 +1,4 @@
+{
+  "version": 1,
+  "files": ["temps/parts/cpu.json", "temps/parts/gpu.json"]
+}

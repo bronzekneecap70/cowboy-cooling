@@ -3,7 +3,9 @@ using CowboyCooling.Core;
 using CowboyCooling.Core.Alerts;
 using CowboyCooling.Core.Art;
 
-var tests = typeof(Tests).GetMethods(BindingFlags.Public | BindingFlags.Static);
+var tests = typeof(Tests).GetMethods(BindingFlags.Public | BindingFlags.Static)
+    .Concat(typeof(PartTests).GetMethods(BindingFlags.Public | BindingFlags.Static))
+    .Concat(typeof(FontTests).GetMethods(BindingFlags.Public | BindingFlags.Static)).ToArray();
 var failed = 0;
 foreach (var t in tests)
 {
@@ -20,7 +22,7 @@ static class Tests
 
     static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
 
-    static ThresholdTable Table() => ThresholdTable.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "thresholds.json")));
+    static ThresholdTable Table() => ThresholdTable.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "temps", "general.json")));
 
     public static void RawLevels()
     {
@@ -97,15 +99,11 @@ static class Tests
         Check(Temperature.Format(100, TempUnit.Fahrenheit) == "212 °F", "F");
     }
 
-    public static void DeputyAlwaysThirdPerson()
+    public static void DeputySpeaksInFirstPerson()
     {
-        var words = new[] { " I ", " I'M ", " ME ", " MY ", " MINE " };
         var all = DeputyQuotes.Idle.Concat(new[] { "Dashboard", "My parts", "All sensors", "Alerts", "History", "Drive health", "Settings" }.Select(DeputyQuotes.ForTab));
         foreach (var q in all)
-        {
-            var up = " " + q.ToUpperInvariant().Replace(",", " ").Replace(".", " ").Replace("?", " ") + " ";
-            foreach (var w in words) Check(!up.Contains(w), $"first person in: {q}");
-        }
+            Check(!q.ToUpperInvariant().Contains("DEPUTY"), $"Deputy must not talk about himself as Deputy: {q}");
         Check(DeputyQuotes.Idle.Count >= 20, "at least 20 idle sayings");
         Check(DeputyQuotes.Idle.Distinct().Count() == DeputyQuotes.Idle.Count, "no double sayings");
     }
@@ -128,5 +126,98 @@ static class Tests
             Check(next != last, "same saying twice");
             last = next;
         }
+    }
+}
+
+static class PartTests
+{
+    static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+    static string Data(string p) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", p));
+    static ThresholdTable General() => ThresholdTable.Parse(Data("temps/general.json"));
+
+    public static void ModelMatchIsExact()
+    {
+        var cpu = PartList.Parse(Data("temps/parts/cpu.json"));
+        Check(cpu.Find("AMD Ryzen 7 7800X3D 8-Core Processor")?.MaxC == 89, "7800X3D is 89");
+        Check(cpu.Find("AMD Ryzen 7 5800X 8-Core Processor")?.MaxC == 90, "5800X is 90");
+        Check(cpu.Find("AMD Ryzen 7 5800X3D 8-Core Processor")?.MaxC == 90, "5800X3D is 90");
+        Check(cpu.Find("13th Gen Intel(R) Core(TM) i9-13900K")?.MaxC == 100, "13900K is 100");
+        Check(cpu.Find("13th Gen Intel(R) Core(TM) i9-13900KS") is null, "13900KS is not in the list");
+        Check(cpu.Find("Some Unknown CPU") is null, "unknown CPU");
+    }
+
+    public static void EveryPartsFileIsValid()
+    {
+        var manifest = System.Text.Json.JsonDocument.Parse(Data("manifest.json")).RootElement;
+        foreach (var f in manifest.GetProperty("files").EnumerateArray())
+        {
+            var list = PartList.Parse(Data(f.GetString()!));
+            Check(General().Sensors.ContainsKey(list.Kind), $"{f}: kind {list.Kind} has general lines");
+            foreach (var p in list.Parts)
+            {
+                Check(p.Match.Count > 0 && p.MaxC is > 50 and < 130, $"{f}: bad entry");
+                Check(p.Source.Length > 0, $"{f}: every value needs a source");
+                Check(General().For(list.Kind, p.MaxC).IsValid, $"{f}: lines from {p.MaxC} go up");
+            }
+        }
+    }
+
+    public static void ResolverOrder()
+    {
+        var g = General();
+        var cpu = PartList.Parse(Data("temps/parts/cpu.json"));
+        var offline = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 7800X3D", null, null);
+        Check(offline.Source == LimitSource.GeneralEstimate, "offline = general estimate");
+        var reported = PartLimitResolver.Resolve(g, "cpu", "Unknown CPU", cpu, 105);
+        Check(reported.Source == LimitSource.PartReported && reported.Lines.Danger == 100, "part limit");
+        var model = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 7800X3D", cpu, 105);
+        Check(model.Source == LimitSource.ModelDatabase && model.Lines.Danger == 84, "model list wins over part report");
+        var user = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 7800X3D", cpu, null, new ThresholdSet(60, 70, 80));
+        Check(user.Source == LimitSource.User, "user lines win");
+        var hdd = PartLimitResolver.Resolve(g, "hdd", "Disk", null, 70);
+        Check(hdd.Source == LimitSource.GeneralEstimate, "hdd has no part-limit rule");
+    }
+
+    public static void MainPartsPicksTheRightSensor()
+    {
+        var r = new List<CowboyCooling.Core.Sensors.SensorReading>
+        {
+            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "AMD Ryzen 7 7800X3D", "t1", CowboyCooling.Core.Sensors.ValueType.Temperature, "Core (Tctl/Tdie)", 61, 40, 70),
+            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "AMD Ryzen 7 7800X3D", "t2", CowboyCooling.Core.Sensors.ValueType.Temperature, "CCD1 (Tdie)", 58, 40, 70),
+            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "AMD Ryzen 7 7800X3D", "l1", CowboyCooling.Core.Sensors.ValueType.Load, "CPU Total", 12, 1, 90),
+            new("gpu0", CowboyCooling.Core.Sensors.PartType.Gpu, "Graphics card", "g1", CowboyCooling.Core.Sensors.ValueType.Temperature, "GPU Hot Spot", 70, 30, 80),
+            new("gpu0", CowboyCooling.Core.Sensors.PartType.Gpu, "Graphics card", "g2", CowboyCooling.Core.Sensors.ValueType.Temperature, "GPU Core", 55, 30, 70),
+            new("nvme0", CowboyCooling.Core.Sensors.PartType.Storage, "Some NVMe drive", "s1", CowboyCooling.Core.Sensors.ValueType.Temperature, "Composite Temperature", 41, 35, 50),
+        };
+        var main = CowboyCooling.Core.Sensors.MainParts.Pick(r);
+        Check(main.Count == 3, "3 main parts");
+        Check(main[0].TempC == 61 && main[0].LoadPercent == 12 && main[0].Kind == "cpu", "cpu Tctl/Tdie + load");
+        Check(main[1].TempC == 55, "GPU Core, not hot spot");
+        Check(main[2].Kind == "nvme" && main[2].TempC == 41, "nvme composite");
+        Check(CowboyCooling.Core.Sensors.MainParts.GpuExtras(r).Single().Kind == "gpuHotSpot", "hot spot extra");
+    }
+}
+
+static class FontTests
+{
+    static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+
+    public static void WesternGlyphsHaveTheRightSize()
+    {
+        foreach (var c in CowboyCooling.Core.Art.PixelFont.Characters)
+        {
+            var g = CowboyCooling.Core.Art.WesternFont.Glyph(c);
+            Check(g.Length == CowboyCooling.Core.Art.WesternFont.GlyphHeight && g.All(r => r.Length == CowboyCooling.Core.Art.WesternFont.GlyphWidth), $"glyph size for '{c}'");
+        }
+        Check(CowboyCooling.Core.Art.WesternFont.Glyph('T')[3].Count(ch => ch == '#') == 2, "T has a thick center stem");
+        Check(CowboyCooling.Core.Art.WesternFont.Glyph('H')[0][0] == '#' && CowboyCooling.Core.Art.WesternFont.Glyph('H')[0][8] == '#', "H has slab serifs");
+    }
+
+    public static void PrintPreview()
+    {
+        // Writes the glyphs as text for a look in the test output (not checked).
+        var line = "WANTED";
+        for (var y = 0; y < 7; y++)
+            Console.WriteLine("  " + string.Concat(line.Select(c => CowboyCooling.Core.Art.WesternFont.Glyph(c)[y].Replace('.', ' '))));
     }
 }

@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
@@ -33,6 +34,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CowboyCooling.Core\CowboyCooling.Core.csproj" />
+    <!-- Sensor reading (MPL-2.0). Reads only. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- Windows Forms only for the tray icon: no global usings from it. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,7 +46,7 @@
     <!-- Title font, downloaded at build time by assets/fetch_font.py (SIL Open Font License 1.1). -->
     <Resource Include="..\..\assets\fonts\Rye-Regular.ttf" Link="Assets\Fonts\Rye-Regular.ttf" />
     <EmbeddedResource Include="..\..\assets\fonts\OFL.txt" Link="Assets\Fonts\OFL.txt" LogicalName="licenses/Rye-OFL.txt" />
-    <EmbeddedResource Include="..\..\data\**\*.json" Link="Data\%(RecursiveDir)%(Filename)%(Extension)" LogicalName="data/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\temps\general.json" Link="Data\%(RecursiveDir)%(Filename)%(Extension)" LogicalName="data/temps/general.json" />
   </ItemGroup>
 
 </Project>

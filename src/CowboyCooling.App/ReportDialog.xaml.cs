@@ -2,13 +2,15 @@ using System.Reflection;
 using System.Text;
 using System.Windows;
 using System.Windows.Input;
+using CowboyCooling.App.Services;
 
 namespace CowboyCooling.App;
 
 public enum ReportKind { Bug, Feature }
 
 /// <summary>
-/// "Report a bug" and "Request a feature". For now the text goes only to the clipboard: nothing is sent.
+/// "Report a bug" and "Request a feature". Send goes through the relay (only after a click, only when Online).
+/// Copy text puts the report on the clipboard and sends nothing.
 /// A bug report can add the program version and the Windows version, and nothing else.
 /// </summary>
 public partial class ReportDialog : Window
@@ -63,14 +65,42 @@ public partial class ReportDialog : Window
         return sb.ToString();
     }
 
+    private bool Filled()
+    {
+        if (Box1.Text.Trim().Length >= 3 && Box2.Text.Trim().Length >= 10) return true;
+        ErrorText.Text = "Please write a title (3 letters or more) and a description (10 letters or more).";
+        ErrorText.Visibility = Visibility.Visible;
+        return false;
+    }
+
+    private async void OnSend(object sender, RoutedEventArgs e)
+    {
+        if (!Filled()) return;
+        if (!Network.Check(this, "send your report")) return;
+        SendButton.IsEnabled = false;
+        try
+        {
+            var v = Assembly.GetExecutingAssembly().GetName().Version;
+            await Relay.PostAsync(_kind == ReportKind.Bug ? "/cc/report" : "/cc/idea", new
+            {
+                title = Box1.Text.Trim(),
+                text = BuildText(),
+                version = $"{v?.Major}.{v?.Minor}.{v?.Build}",
+            });
+            MessageDialog.Show(this, "Sent", "Thank you, partner. Your report arrived in the private inbox.");
+            DialogResult = true;
+        }
+        catch (RelayException ex)
+        {
+            ErrorText.Text = ex.Message + " You can also use Copy text.";
+            ErrorText.Visibility = Visibility.Visible;
+            SendButton.IsEnabled = true;
+        }
+    }
+
     private void OnCopy(object sender, RoutedEventArgs e)
     {
-        if (Box1.Text.Trim().Length == 0 || Box2.Text.Trim().Length == 0)
-        {
-            ErrorText.Text = "Please fill in the title and the description.";
-            ErrorText.Visibility = Visibility.Visible;
-            return;
-        }
+        if (!Filled()) return;
         try
         {
             Clipboard.SetText(BuildText());

@@ -17,6 +17,14 @@
                 <StackPanel DockPanel.Dock="Top" Margin="18,20,18,16">
                     <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="22"/>
                     <TextBlock Text="Keep it cool, partner." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
+                    <!-- Network switch, the same as in Settings Sensei: every new copy starts Offline. -->
+                    <Button x:Name="NetButton" Click="OnNetwork" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                            Margin="0,12,0,0" Padding="10,4" FontSize="12">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="NetDot" Width="9" Height="9" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="NetText" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
                 <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="18,8,18,14"/>
                 <WrapPanel DockPanel.Dock="Bottom" Margin="14,8,14,0">
@@ -56,11 +64,8 @@
                 <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Bottom" Margin="0,0,16,8" Padding="12,8">
                     <WrapPanel>
                         <TextBlock Text="Town status: " Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
-                        <Border Background="{StaticResource OkBrush}" CornerRadius="9" Padding="10,2" Margin="4,0,0,0"
-                                ToolTip="All parts are at a normal temperature. (Sensor reading comes in Part 2.)">
-                            <TextBlock Text="OK" Foreground="{StaticResource OnAccentBrush}" FontWeight="SemiBold"/>
-                        </Border>
-                        <TextBlock Text="  No sensors are read yet. This is the program frame." Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                        <ContentControl x:Name="StatusTag" Margin="4,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Text="Starting the sensors..."/>
                     </WrapPanel>
                 </Border>
                 <c:DeputyCorner x:Name="Corner" Grid.Column="1"/>
