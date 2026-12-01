@@ -21,6 +21,8 @@ public partial class MainWindow
     {
         var now = DateTime.Now;
         var roundup = _roundups.ForToday(now, _hist, _rodeos);
+        // Picture mode on a first day: show today's values, so the test pictures show the card and the bubble.
+        if (ShotsMode && roundup is null) roundup = _roundups.Build(now.Date, _hist, _rodeos);
         // In picture mode nothing is saved, so the real start that follows still says the roundup.
         if (!ShotsMode) LocalStore.SaveRoundups(_roundups);
         if (roundup is null || !_settings.DailyRoundup) return;
@@ -31,12 +33,17 @@ public partial class MainWindow
     }
 
     private static string DayName(DateTime day, DateTime now) =>
-        day == now.Date.AddDays(-1) ? "Yesterday" : day.ToString("dddd d MMMM", CultureInfo.CurrentCulture);
+        day == now.Date ? "Today" : day == now.Date.AddDays(-1) ? "Yesterday" : day.ToString("dddd d MMMM", CultureInfo.CurrentCulture);
 
     private string RoundupSpeech(DailyRoundup r, DateTime now)
     {
         var day = DayName(r.Date, now);
-        var head = day == "Yesterday" ? "Here is yesterday's roundup, partner." : $"Here is the roundup for {day}, partner.";
+        var head = day switch
+        {
+            "Yesterday" => "Here is yesterday's roundup, partner.",
+            "Today" => "Here is today's roundup so far, partner.",
+            _ => $"Here is the roundup for {day}, partner.",
+        };
         var temps = "Highest: " + string.Join(", ", r.Groups.Select(g => $"{g.Name} {Temperature.Format(g.MaxC, _settings.Unit)}")) + ".";
         var close = r.DangerAlerts > 0 ? "Keep an eye on the fans today." : r.HotAlerts > 0 ? "A warm day on the trail." : "Cool as a cactus.";
         return $"{head} {temps} {AlertsLine(r)} {GameLine(r)} {close}";

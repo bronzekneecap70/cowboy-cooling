@@ -58,7 +58,7 @@ public partial class MainWindow : Window
         _timer.Tick += async (_, _) => await TickAsync();
         Loaded += async (_, _) => await StartAsync();
         _gameTimer.Tick += async (_, _) => await CheckGameAsync();
-        _saveTimer.Tick += (_, _) => LocalStore.SaveHistory(_hist);
+        _saveTimer.Tick += (_, _) => { LocalStore.SaveHistory(_hist); CheckDust(); };
         UpdateDeputyColumn();
         HolidayCostume.Changed += OnHoliday;
         HolidayCostume.Start(() => _settings.HolidayCostumes);
@@ -70,6 +70,7 @@ public partial class MainWindow : Window
             _timer.Stop(); _gameTimer.Stop(); _saveTimer.Stop();
             EndRodeo();
             LocalStore.SaveHistory(_hist);
+            if (!ShotsMode) LocalStore.SaveDust(_dust);
             _stress?.Dispose();
             Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnWindowsColors;
             _strip?.Close();
@@ -147,6 +148,7 @@ public partial class MainWindow : Window
             if (p.TempC is { } tc)
             {
                 _hist.Add(key, Label(p), tc, now);
+                AddDust(p, tc, now);
                 _rodeo.Add(Label(p), tc, level >= AlertLevel.Hot, now, (now - _lastTick).TotalSeconds);
             }
         }
@@ -634,6 +636,7 @@ public partial class MainWindow : Window
             panel.Children.Add(Views.Card(body));
         }
         if (FanSuggestionCard() is { } fanCard) panel.Children.Insert(1, fanCard);
+        panel.Children.Insert(1, DustCard());
         return panel;
     }
 

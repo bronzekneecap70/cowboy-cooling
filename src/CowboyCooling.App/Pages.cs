@@ -36,7 +36,7 @@ public static class Pages
         {
             new SubPage("Active Now", "Parts that are Hot or in Danger right now."),
             new SubPage("Past Alerts", "Every Hot or Danger event of this session as a wanted poster: part, temperature, and time."),
-            new SubPage("Fix My Cooling", "A checkup of the values now: common cooling problems (stopped fan, hot CPU while not busy, poor airflow, warm drive) and the steps that fix them."),
+            new SubPage("Fix My Cooling", "A checkup of the values now: common cooling problems (stopped fan, hot CPU while not busy, poor airflow, warm drive) and the steps that fix them. The Dust Check sees a slow rise over weeks."),
         }),
         new Page("History", "Trail Log", "Graphs of where the heat went.", new[]
         {

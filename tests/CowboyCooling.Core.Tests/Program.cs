@@ -100,8 +100,8 @@ static class Tests
 
     public static void TemperatureFormat()
     {
-        Check(Temperature.Format(72.4, TempUnit.Celsius) == "72 °C", "C");
-        Check(Temperature.Format(100, TempUnit.Fahrenheit) == "212 °F", "F");
+        Check(Temperature.Format(72.4, TempUnit.Celsius) == "72\u00A0°\u2060C", "C");
+        Check(Temperature.Format(100, TempUnit.Fahrenheit) == "212\u00A0°\u2060F", "F");
     }
 
     public static void DeputySpeaksInFirstPerson()
@@ -311,6 +311,37 @@ static class HistoryTests
         var r = book.ForToday(T0, h, Array.Empty<CowboyCooling.Core.History.RodeoReport>());
         Check(r is not null && r.Date == T0.AddDays(-3).Date, "last day with data");
         Check(new CowboyCooling.Core.History.RoundupBook().ForToday(T0, new CowboyCooling.Core.History.TempHistory(), Array.Empty<CowboyCooling.Core.History.RodeoReport>()) is null, "no data, no roundup");
+    }
+
+    public static void DustRiseFound()
+    {
+        var w = new CowboyCooling.Core.History.DustWatch();
+        var start = T0.AddDays(-40);
+        for (var d = 0; d < 40; d++)
+        {
+            var temp = d < 10 ? 40 : d >= 33 ? 47 : 43;
+            for (var i = 0; i < 3; i++) w.Add("CPU", temp, 5, start.AddDays(d).AddMinutes(i));
+            w.Add("CPU", 90, 95, start.AddDays(d)); // busy: not counted
+        }
+        var r = w.Rise("CPU", minSamples: 3);
+        Check(r is not null && r.BeforeC == 40 && r.NowC == 47, "rise 40 -> 47: " + r);
+        var said = w.Check(T0, minSamples: 3);
+        Check(said is { } x && x.Rises.Count == 1 && !x.Timed, "Deputy speaks");
+        Check(w.Check(T0.AddDays(1), minSamples: 3) is null, "not again within 7 days");
+        w.MarkCleaned(T0);
+        Check(w.Rise("CPU", minSamples: 3) is null, "after cleaning the compare starts again");
+    }
+
+    public static void DustTimedReminder()
+    {
+        var w = new CowboyCooling.Core.History.DustWatch();
+        w.Add("CPU", 40, 5, T0);
+        Check(w.Check(T0.AddDays(10)) is null, "too early");
+        Check(w.Check(T0.AddDays(91)) is { Timed: true }, "after 90 days");
+        w.Snooze(T0.AddDays(100));
+        Check(w.Check(T0.AddDays(105)) is null, "snoozed");
+        w.TimedReminder = false;
+        Check(w.Check(T0.AddDays(200)) is null, "timer off");
     }
 
     public static void GameDetection()
