@@ -357,6 +357,15 @@ static class HistoryTests
         Check(rows.Count == 3 && rows[0].Change == -7 && rows[1].Before is null && rows[2].IsFan && rows[2].Change == -100, "compare rows");
     }
 
+    public static void MoreCpuLimits()
+    {
+        var list = CowboyCooling.Core.Alerts.PartList.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "temps", "parts", "cpu.json")));
+        Check(list.Find("Intel(R) Core(TM) Ultra 9 285K")?.MaxC == 105, "Core Ultra 9 285K");
+        Check(list.Find("AMD Ryzen 5 7600X3D 6-Core Processor")?.MaxC == 89, "7600X3D is not the 7600");
+        Check(list.Find("AMD Ryzen 5 7600 6-Core Processor")?.MaxC == 95, "7600");
+        Check(list.Find("AMD Ryzen 7 9700X 8-Core Processor")?.MaxC == 95, "9700X");
+    }
+
     public static void GameDetection()
     {
         Check(CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe"), "steam game");
