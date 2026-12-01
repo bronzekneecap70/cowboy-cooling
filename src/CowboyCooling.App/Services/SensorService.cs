@@ -29,6 +29,24 @@ public sealed class SensorService : IDisposable
     private readonly object _lock = new();
     private bool _open;
 
+    /// <summary>
+    /// LibreHardwareMonitor reads CPU and motherboard sensors through the free PawnIO driver (pawnio.eu).
+    /// Cowboy Cooling never installs a driver; it only checks if PawnIO is installed and tells the user.
+    /// </summary>
+    public static bool HasPawnIo
+    {
+        get
+        {
+            try
+            {
+                using var key = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64)
+                    .OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");
+                return key is not null;
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { return false; }
+        }
+    }
+
     public static bool IsAdmin
     {
         get

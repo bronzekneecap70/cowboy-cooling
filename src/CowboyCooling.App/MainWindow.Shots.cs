@@ -21,8 +21,9 @@ public partial class MainWindow
 
     private async Task TakeLayoutShotsAsync()
     {
-        var folder = ShotsFolder!;
+        var folder = Path.GetFullPath(ShotsFolder!.TrimEnd('\\', '"'));
         Directory.CreateDirectory(folder);
+        Log.Info("Layout shots start");
         await Task.Delay(TimeSpan.FromSeconds(5)); // sensors, ride-in and first values
         var area = SystemParameters.WorkArea;
         var sizes = new (string Name, Action Apply)[]
@@ -49,14 +50,24 @@ public partial class MainWindow
 
     private void Save(string path)
     {
-        if (Content is not FrameworkElement root || root.ActualWidth < 1) return;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var bmp = new RenderTargetBitmap((int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY),
-            dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
-        bmp.Render(root);
-        var png = new PngBitmapEncoder();
-        png.Frames.Add(BitmapFrame.Create(bmp));
-        using var file = File.Create(path);
-        png.Save(file);
+        try
+        {
+            UpdateLayout();
+            var w = ActualWidth; var h = ActualHeight;
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var target = Content as Visual ?? this;
+            var size = target is FrameworkElement fe && fe.ActualWidth > 0 ? new Size(fe.ActualWidth, fe.ActualHeight) : new Size(w, h);
+            var bmp = new RenderTargetBitmap(Math.Max(1, (int)(size.Width * dpi.DpiScaleX)), Math.Max(1, (int)(size.Height * dpi.DpiScaleY)),
+                dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            bmp.Render(target);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(bmp));
+            using (var file = File.Create(path)) png.Save(file);
+            Log.Info($"Layout shot: {Path.GetFileName(path)} {(int)size.Width}x{(int)size.Height}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Layout shot failed: " + Path.GetFileName(path), ex);
+        }
     }
 }

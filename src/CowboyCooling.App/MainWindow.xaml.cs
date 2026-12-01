@@ -82,7 +82,7 @@ public partial class MainWindow : Window
     {
         SetStatus(AlertLevel.Ok, "Starting the sensors...");
         var v = Assembly.GetExecutingAssembly().GetName().Version;
-        Log.Info($"Start: Cowboy Cooling {v}, Windows {Environment.OSVersion.Version}, admin {(SensorService.IsAdmin ? "yes" : "no")}, window {(int)ActualWidth}x{(int)ActualHeight}");
+        Log.Info($"Start: Cowboy Cooling {v}, Windows {Environment.OSVersion.Version}, admin {(SensorService.IsAdmin ? "yes" : "no")}, PawnIO {(SensorService.HasPawnIo ? "yes" : "no")}, window {(int)ActualWidth}x{(int)ActualHeight}");
         try
         {
             await Task.Run(_sensors.Open);
@@ -273,7 +273,7 @@ public partial class MainWindow : Window
 
     private void AskForAdminOnce()
     {
-        if (SensorService.IsAdmin || _settings.AdminAsked || ShotsMode) return;
+        if (SensorService.IsAdmin || _settings.AdminAsked || ShotsMode || !SensorService.HasPawnIo) return;
         var cpuMissing = _main.Any(m => m.Part.Kind == "cpu" && m.Part.TempC is null) || _main.All(m => m.Part.Kind != "cpu");
         if (!cpuMissing) return;
         _settings.AdminAsked = true;
@@ -501,8 +501,24 @@ public partial class MainWindow : Window
             else
             {
                 body.Children.Add(Views.Text("–", 36, "MutedBrush", true));
-                body.Children.Add(Views.Text(p.Kind == "cpu" && !SensorService.IsAdmin
-                    ? "Windows lets me read the CPU temperature only with admin rights. See Settings > About."
+                if (p.Kind == "cpu" && !SensorService.HasPawnIo)
+                {
+                    body.Children.Add(Views.Text("The CPU temperature needs the free PawnIO driver.", 12, "MutedBrush"));
+                    var get = new Button { Content = "Get PawnIO (official page)", Style = (Style)FindResource("MainButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
+                        ToolTip = "Cowboy Cooling reads sensors with LibreHardwareMonitor, which uses the free, signed PawnIO driver. I never install drivers: you install it from its official page, then start me again." };
+                    get.Click += (_, _) => OpenLink("https://pawnio.eu/");
+                    body.Children.Add(get);
+                }
+                else if (p.Kind == "cpu" && !SensorService.IsAdmin)
+                {
+                    body.Children.Add(Views.Text("The CPU temperature needs admin rights.", 12, "MutedBrush"));
+                    var admin = new Button { Content = "Restart with admin rights", Style = (Style)FindResource("MainButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
+                        ToolTip = "Windows lets programs read the CPU temperature only with admin rights. Windows asks you to allow it. With admin rights I only read more sensors." };
+                    admin.Click += (_, _) => RestartAsAdmin();
+                    body.Children.Add(admin);
+                }
+                else body.Children.Add(Views.Text(p.Kind == "cpu"
+                    ? "Your CPU does not report a temperature to me. Open the log (gear > Report and request) and send it with a bug report."
                     : "This part does not report a temperature.", 12, "MutedBrush"));
             }
             wrap.Children.Add(Views.Card(body, tall ? double.NaN : 270));
@@ -906,6 +922,12 @@ public partial class MainWindow : Window
     }
 
     // ---------- Reports ----------
+
+    private void OpenLink(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (System.ComponentModel.Win32Exception ex) { Log.Warn("Link did not open: " + ex.Message); }
+    }
 
     private Button LogButton()
     {
