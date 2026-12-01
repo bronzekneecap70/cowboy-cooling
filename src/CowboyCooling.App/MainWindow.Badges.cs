@@ -57,7 +57,8 @@ public partial class MainWindow
             var name = Views.Text(b.Name, 15, earned ? "SandBrush" : "MutedBrush", true);
             name.TextAlignment = TextAlignment.Center;
             body.Children.Add(name);
-            var line = Views.Text(earned ? "Earned " + at.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : b.How, 12, "MutedBrush");
+            var soon = ComingSoon.On && b.Id is "rodeo" or "marathon" or "ice" or "clean";
+            var line = Views.Text(earned ? "Earned " + at.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : soon ? "Coming soon (next update)." : b.How, 12, "MutedBrush");
             line.TextAlignment = TextAlignment.Center;
             body.Children.Add(line);
             var card = Views.Card(body, 160);

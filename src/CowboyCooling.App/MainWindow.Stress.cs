@@ -44,6 +44,8 @@ public partial class MainWindow
     /// <summary>My parts > Graphics card: the stress test card (start, live values, or the last result).</summary>
     private UIElement StressCard()
     {
+        if (ComingSoon.On)
+            return ComingSoon.Card("Graphics Card Stress Test", "A short 3-minute heat test for the Graphics Card that stops at once at Hot or Danger. It comes in the next update.");
         var body = new StackPanel();
         body.Children.Add(Views.Text("Short stress test", 16, "SandBrush", true));
         if (_stress is { Running: true } && StressGpu() is { } g)

@@ -49,7 +49,7 @@ public partial class MainWindow : Window
         FitToScreen();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnWindowsColors;
         var v = Assembly.GetExecutingAssembly().GetName().Version;
-        VersionText.Text = $"Version {v?.Major}.{v?.Minor}.{v?.Build} (not released)";
+        VersionText.Text = $"Version {v?.Major}.{v?.Minor}.{v?.Build}";
         _tray = new Tray(this);
         BuildNav();
         RefreshNetworkButton();
@@ -108,6 +108,7 @@ public partial class MainWindow : Window
         if (_settings.WatchStrip) ToggleStrip(true);
         AskForAdminOnce();
         if (Network.CanUse) _ = TempData.UpdateAsync();
+        _ = StartUpdateChecksAsync();
     }
 
     private async Task TickAsync()
@@ -279,7 +280,7 @@ public partial class MainWindow : Window
 
     private async Task CheckGameAsync()
     {
-        if (!_settings.RodeoMode) { EndRodeo(); return; }
+        if (ComingSoon.On || !_settings.RodeoMode) { EndRodeo(); return; }
         var game = await Task.Run(GameWatcher.FindGame);
         if (game is not null && !_rodeo.Running)
         {
@@ -544,6 +545,10 @@ public partial class MainWindow : Window
         ("Alerts", "Past Alerts") => PastAlerts(),
         ("Alerts", "Fix My Cooling") => FixMyCooling(),
         ("Dashboard", "Sheriff Badges") => SheriffBadges(),
+        ("Dashboard", "Last Rodeo") when ComingSoon.On => ComingSoon.Card("Rodeo Mode", "Rodeo Mode records the temperatures while you play and shows a short report after the game. It comes in the next update."),
+        ("History", "Rodeo Sessions") when ComingSoon.On => ComingSoon.Card("Rodeo Mode", "Rodeo Mode records the temperatures while you play and shows a short report after the game. It comes in the next update."),
+        ("Settings", "Rodeo Mode") when ComingSoon.On => ComingSoon.Card("Rodeo Mode", "Rodeo Mode records the temperatures while you play and shows a short report after the game. It comes in the next update."),
+        ("History", "Daily Roundups") when ComingSoon.On => ComingSoon.Card("Daily Roundup", "One short note per day: highest temperatures, alerts and game time. I keep your alert counts from now on, so the first roundups have data. It comes in the next update."),
         ("Dashboard", "Last Rodeo") => _rodeos.Count == 0 ? RodeoEmpty() : RodeoCard(_rodeos[0]),
         ("History", "Last Hour") => HistoryView(k => _hist.LastHour(k, DateTime.Now), "HH:mm"),
         ("History", "Today") => HistoryView(k => _hist.Today(k, DateTime.Now), "HH:mm"),
@@ -805,11 +810,14 @@ public partial class MainWindow : Window
         var hc = new Button { Content = _settings.HolidayCostumes ? "Turn costumes off" : "Turn costumes on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
         hc.Click += (_, _) => { _settings.HolidayCostumes = !_settings.HolidayCostumes; _settings.Save(); HolidayCostume.Refresh(); RenderSelected(); };
         body.Children.Add(hc);
-        body.Children.Add(Views.Text("Daily Roundup", 15, "SandBrush", true));
-        body.Children.Add(Views.Text("At the first start of a day, I tell you about the last day: highest temperatures, alerts and game time. The roundups stay in History > Daily Roundups.", 12, "MutedBrush"));
-        var dr = new Button { Content = _settings.DailyRoundup ? "Turn the roundup off" : "Turn the roundup on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
-        dr.Click += (_, _) => { _settings.DailyRoundup = !_settings.DailyRoundup; _settings.Save(); RenderSelected(); };
-        body.Children.Add(dr);
+        if (!ComingSoon.On)
+        {
+            body.Children.Add(Views.Text("Daily Roundup", 15, "SandBrush", true));
+            body.Children.Add(Views.Text("At the first start of a day, I tell you about the last day: highest temperatures, alerts and game time. The roundups stay in History > Daily Roundups.", 12, "MutedBrush"));
+            var dr = new Button { Content = _settings.DailyRoundup ? "Turn the roundup off" : "Turn the roundup on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
+            dr.Click += (_, _) => { _settings.DailyRoundup = !_settings.DailyRoundup; _settings.Save(); RenderSelected(); };
+            body.Children.Add(dr);
+        }
         body.Children.Add(Views.Text("8-bit sounds", 15, "SandBrush", true));
         body.Children.Add(Views.Text("A short 8-bit sound when a part gets Hot or reaches Danger, and when all is quiet again. Off by default.", 12, "MutedBrush"));
         var sw = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -945,6 +953,7 @@ public partial class MainWindow : Window
         var v = Assembly.GetExecutingAssembly().GetName().Version;
         var body = new StackPanel();
         body.Children.Add(Views.Text($"Cowboy Cooling {v?.Major}.{v?.Minor}.{v?.Build}", 16, "SandBrush", true));
+        body.Children.Add(UpdateButton());
         body.Children.Add(Views.Text("I change fan speeds only after you click Yes, and I give the fans back to the BIOS when you exit. I never change clocks, voltages, BIOS, drivers or Windows settings. I send nothing about your PC. Online, I only download the parts list and send reports when you click Send.", 13));
         body.Children.Add(Views.Text(TempData.DownloadedAt is { } at ? $"\nParts list downloaded: {at:g}" : "\nParts list: not downloaded yet (go Online). Until then, the warning lines are a general estimate.", 13, "MutedBrush"));
         body.Children.Add(Views.Text(SensorService.IsAdmin ? "\nAdmin rights: yes (CPU and motherboard sensors can be read)." : "\nAdmin rights: no. The CPU temperature and motherboard sensors need admin rights.", 13, "MutedBrush"));

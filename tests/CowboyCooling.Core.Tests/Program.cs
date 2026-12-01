@@ -400,6 +400,13 @@ static class HistoryTests
         Check(text.All(c => c == ' ' || CowboyCooling.Core.Art.PixelFont.Glyph(c) != CowboyCooling.Core.Art.PixelFont.Glyph('?') || c == '?'), "every character of a temperature has a glyph: " + text);
     }
 
+    public static void VersionOrder()
+    {
+        Check(Versions.IsNewer("1.0.1", "1.0.0") && Versions.IsNewer("v1.1", "1.0.9") && !Versions.IsNewer("1.0.0", "1.0.0"), "numbers");
+        Check(Versions.IsNewer("1.0.0", "1.0.0-beta") && !Versions.IsNewer("1.0.0-beta", "1.0.0"), "a test version is older");
+        Check(Versions.IsNewer("1.0.0", "0.1.0"), "1.0 after 0.1");
+    }
+
     public static void GameDetection()
     {
         Check(CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe"), "steam game");

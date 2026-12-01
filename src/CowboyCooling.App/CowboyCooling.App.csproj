@@ -16,7 +16,7 @@
     <Product>Cowboy Cooling</Product>
     <Company>Cowboy Cooling</Company>
     <Description>Shows your PC parts and their temperatures, and warns you when a part gets too hot. Reads only.</Description>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
 
     <!-- Reproducible build without local paths or debug files in the .exe. -->
     <Deterministic>true</Deterministic>

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CowboyCooling.App.Services;
+using CowboyCooling.Core;
 
 namespace CowboyCooling.App;
 
@@ -74,6 +75,27 @@ public partial class MainWindow
             await Task.Delay(1200);
             Save(Path.Combine(folder, file + ".png"), this);
         }
+        // Light theme ("Sagebrush day") and one holiday costume, for the picture only: no setting is saved,
+        // and nothing on the PC changes (the holiday comes from a preview, not from the clock).
+        var wasLight = Theme.IsLight(_settings.ThemeMode);
+        Theme.Apply(true);
+        foreach (var (page, sub, file) in new[] { ("Dashboard", "Overview", "6-light-dashboard"), ("Settings", "Display", "6-light-settings") })
+        {
+            ShowForShot(page, sub);
+            await Task.Delay(1200);
+            Save(Path.Combine(folder, file + ".png"), this);
+        }
+        Theme.Apply(wasLight);
+        HolidayCostume.Preview(Holiday.Christmas);
+        ShowForShot("Dashboard", "Overview");
+        await Task.Delay(1500);
+        Save(Path.Combine(folder, "7-holiday-christmas.png"), this);
+        Theme.Apply(true);
+        RenderSelected();
+        await Task.Delay(1200);
+        Save(Path.Combine(folder, "7-holiday-christmas-light.png"), this);
+        Theme.Apply(wasLight);
+        HolidayCostume.Preview(null);
         _settings.OpenGroups = openDash;
         _settings.OpenStripGroups = openStrip;
         if (!hadStrip) ToggleStrip(false);

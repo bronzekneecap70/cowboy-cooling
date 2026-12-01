@@ -31,6 +31,13 @@ public static class HolidayCostume
         Refresh();
     }
 
+    /// <summary>Shows a holiday costume now (layout pictures only); null goes back to the PC clock. Changes no setting.</summary>
+    public static void Preview(Holiday? holiday)
+    {
+        _preview = holiday;
+        Refresh();
+    }
+
     public static void Refresh()
     {
         var now = !_enabled() ? Holiday.None : _preview ?? Holidays.Active(DateOnly.FromDateTime(DateTime.Now));

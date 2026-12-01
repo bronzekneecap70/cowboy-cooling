@@ -6,7 +6,11 @@ using System.Text.Json;
 namespace CowboyCooling.App.Services;
 
 /// <summary>A message for the user when the relay cannot do a request.</summary>
-public sealed class RelayException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class RelayException(string message, Exception? inner = null, bool notFound = false) : Exception(message, inner)
+{
+    /// <summary>The relay answered 404: it has nothing for this request (for example no release yet).</summary>
+    public bool NotFound => notFound;
+}
 
 /// <summary>
 /// The relay (a small Cloudflare Worker, shared with Settings Sensei, routes under /cc/). The program talks only to
@@ -22,7 +26,7 @@ public static class Relay
     private static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("CowboyCooling/0.1");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("CowboyCooling/" + ProgramUpdate.Current);
         client.DefaultRequestHeaders.Add("X-Cowboy-Cooling", "1");
         return client;
     }
@@ -33,7 +37,7 @@ public static class Relay
         try
         {
             using var response = await Http.GetAsync(BaseUrl + path);
-            if (!response.IsSuccessStatusCode) throw new RelayException(Message(response.StatusCode));
+            if (!response.IsSuccessStatusCode) throw new RelayException(Message(response.StatusCode), null, response.StatusCode == HttpStatusCode.NotFound);
             return await response.Content.ReadAsStringAsync();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)

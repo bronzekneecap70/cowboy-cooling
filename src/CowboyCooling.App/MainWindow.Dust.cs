@@ -27,6 +27,7 @@ public partial class MainWindow
     {
         var now = DateTime.Now;
         _dust.Trim(now);
+        if (ComingSoon.On) { if (!ShotsMode) LocalStore.SaveDust(_dust); return; } // keeps learning, says nothing yet
         if (!ShotsMode && _dust.Check(now) is { } said)
         {
             Log.Info($"Dust check: {said.Rises.Count} rises, timed {said.Timed}");
@@ -42,6 +43,8 @@ public partial class MainWindow
 
     private Border DustCard()
     {
+        if (ComingSoon.On)
+            return ComingSoon.Card("Dust Check", $"I learn your calm temperatures day by day and tell you when the PC slowly runs warmer: time to clean the dust. I am already learning ({_dust.CalmDayCount()} calm days so far). It comes in the next update.");
         var body = new StackPanel();
         body.Children.Add(Views.Text("Dust Check", 16, "SandBrush", true));
         var rises = new[] { "CPU", "Graphics Card" }.Select(g => _dust.Rise(g)).OfType<DustRise>().ToList();

@@ -19,6 +19,7 @@ public partial class MainWindow
 
     private void CheckRoundup()
     {
+        if (ComingSoon.On) return;
         var now = DateTime.Now;
         var roundup = _roundups.ForToday(now, _hist, _rodeos);
         // Picture mode on a first day: show today's values, so the test pictures show the card and the bubble.
