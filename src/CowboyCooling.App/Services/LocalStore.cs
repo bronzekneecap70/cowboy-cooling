@@ -18,6 +18,7 @@ public static class LocalStore
     private static string RodeoFile => Path.Combine(AppData.Folder, "rodeo.json");
     private static string RoundupFile => Path.Combine(AppData.Folder, "roundups.json");
     private static string DustFile => Path.Combine(AppData.Folder, "dust.json");
+    private static string SnapshotFile => Path.Combine(AppData.Folder, "snapshots.json");
 
     public static TempHistory LoadHistory() => Load<TempHistory>(HistoryFile) ?? new TempHistory();
     public static void SaveHistory(TempHistory h) => Save(HistoryFile, h);
@@ -30,6 +31,9 @@ public static class LocalStore
 
     public static DustWatch LoadDust() => Load<DustWatch>(DustFile) ?? new DustWatch();
     public static void SaveDust(DustWatch d) => Save(DustFile, d);
+
+    public static List<Snapshot> LoadSnapshots() => Load<List<Snapshot>>(SnapshotFile) ?? new List<Snapshot>();
+    public static void SaveSnapshots(List<Snapshot> list) => Save(SnapshotFile, list);
 
     private static T? Load<T>(string path) where T : class
     {

@@ -344,6 +344,19 @@ static class HistoryTests
         Check(w.Check(T0.AddDays(200)) is null, "timer off");
     }
 
+    public static void SnapshotCompare()
+    {
+        var r = new CowboyCooling.Core.History.SnapshotRecorder(T0);
+        r.AddTemp("CPU", 50); r.AddTemp("CPU", 54); r.AddFan("CPU fan", 900);
+        Check(!r.Done(T0.AddSeconds(30)) && r.Done(T0.AddSeconds(60)), "60 seconds");
+        var before = r.Make("Before");
+        Check(before.Parts.Single().AvgC == 52 && before.Parts.Single().MaxC == 54, "average and highest");
+        var r2 = new CowboyCooling.Core.History.SnapshotRecorder(T0.AddDays(1));
+        r2.AddTemp("CPU", 45); r2.AddTemp("C: drive", 40); r2.AddFan("CPU fan", 800);
+        var rows = CowboyCooling.Core.History.SnapshotRecorder.Compare(before, r2.Make("After"));
+        Check(rows.Count == 3 && rows[0].Change == -7 && rows[1].Before is null && rows[2].IsFan && rows[2].Change == -100, "compare rows");
+    }
+
     public static void GameDetection()
     {
         Check(CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe"), "steam game");

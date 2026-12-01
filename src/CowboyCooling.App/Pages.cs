@@ -44,6 +44,7 @@ public static class Pages
             new SubPage("Today", "Temperature graph for today."),
             new SubPage("This Week", "Highest temperature for each day of the week."),
             new SubPage("Rodeo Sessions", "A list of past game sessions with their rodeo reports."),
+            new SubPage("Snapshots", "Take a one-minute snapshot before and after you clean the PC or change fans or paste, then compare them."),
             new SubPage("Daily Roundups", "One short note per day for the last 30 days: highest temperatures, alerts and game time."),
         }),
         new Page("Drive Health", "Doc's Office", "Health and wear of your drives.", new[]

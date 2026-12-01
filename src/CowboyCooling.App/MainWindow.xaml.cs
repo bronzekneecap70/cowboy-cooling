@@ -177,6 +177,7 @@ public partial class MainWindow : Window
         }
 
         _main = main;
+        FeedSnapshot(now);
         var worst = main.Count == 0 ? AlertLevel.Ok : main.Max(m => m.Level);
         if (worst == AlertLevel.Ok && _worst >= AlertLevel.Hot)
         {
@@ -517,6 +518,7 @@ public partial class MainWindow : Window
     private void RenderSelected(bool fromTick = false)
     {
         if (fromTick && _page?.Name == "Settings") return;
+        if (fromTick && _snapRec is null && SubTabs.SelectedItem is TabItem { Tag: SubPage { Name: "Snapshots" } }) return; // keeps the pickers still
         if (_page is null || SubTabs.SelectedItem is not TabItem { Tag: SubPage sub, Content: ContentControl host }) return;
         host.Content = Build(_page.Name, sub);
     }
@@ -535,6 +537,7 @@ public partial class MainWindow : Window
         ("History", "This Week") => HistoryView(k => _hist.ThisWeek(k, DateTime.Now), "ddd d MMM"),
         ("History", "Rodeo Sessions") => RodeoList(),
         ("History", "Daily Roundups") => RoundupList(),
+        ("History", "Snapshots") => Snapshots(),
         ("Drive Health", _) => DriveHealth(sub.Name),
         ("Settings", "Warning Lines") => WarningLines(),
         ("Settings", "Mascot and Sounds") => MascotSettings(),
