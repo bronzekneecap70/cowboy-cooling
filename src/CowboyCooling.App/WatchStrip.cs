@@ -21,13 +21,13 @@ namespace CowboyCooling.App;
 /// </summary>
 public sealed class WatchStrip : Window
 {
-    private const double TrailHeight = 78;
+    private const double TrailHeight = 150;
 
     private readonly UserSettings _settings;
     private readonly WrapPanel _tiles = new() { Margin = new Thickness(12, 4, 4, 2) };
     private readonly Ellipse _liveDot = new() { Width = 8, Height = 8, Margin = new Thickness(10, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly Canvas _trail = new() { Height = TrailHeight, ClipToBounds = true };
-    private readonly PixelSprite _rider = new() { Frame = "ride0", Scale = 1 };
+    private readonly PixelSprite _rider = new() { Frame = "ride0", Scale = 2 };
     private readonly List<(PixelSprite Sprite, double Speed, double Phase)> _weeds = new();
     private readonly List<(PixelSprite Sprite, double At)> _cacti = new();
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(33) };
@@ -128,14 +128,14 @@ public sealed class WatchStrip : Window
 
         foreach (var at in new[] { 0.18, 0.72 })
         {
-            var cactus = new PixelSprite { Frame = "cactus", Scale = 2 };
+            var cactus = new PixelSprite { Frame = "cactus", Scale = 3 };
             Canvas.SetBottom(cactus, 9);
             _trail.Children.Add(cactus);
             _cacti.Add((cactus, at));
         }
         foreach (var (speed, phase) in new[] { (70.0, 0.0), (95.0, 0.55) })
         {
-            var weed = new PixelSprite { Frame = "tumble0", Scale = 2 };
+            var weed = new PixelSprite { Frame = "tumble0", Scale = 3 };
             _trail.Children.Add(weed);
             _weeds.Add((weed, speed, phase));
         }
@@ -159,9 +159,9 @@ public sealed class WatchStrip : Window
 
         foreach (var (sprite, speed, phase) in _weeds)
         {
-            var span = w + 60;
-            var x = w + 30 - ((t * speed + phase * span) % span);
-            var hop = Math.Abs(Math.Sin(t * speed / 18 + phase * 7)) * 14;
+            var span = w + 90;
+            var x = w + 45 - ((t * speed + phase * span) % span);
+            var hop = Math.Abs(Math.Sin(t * speed / 18 + phase * 7)) * 22;
             Canvas.SetLeft(sprite, Math.Round(x));
             Canvas.SetBottom(sprite, Math.Round(9 + hop));
             sprite.Frame = "tumble" + (int)(t * speed / 12 % 4);
@@ -169,8 +169,8 @@ public sealed class WatchStrip : Window
 
         // The rider trots slowly; at the left edge he comes back in on the right.
         if (double.IsNaN(_riderX)) _riderX = w * 0.55;
-        _riderX -= 1.1;
-        if (_riderX < -60) _riderX = w + 10;
+        _riderX -= 1.6;
+        if (_riderX < -110) _riderX = w + 10;
         Canvas.SetLeft(_rider, Math.Round(_riderX));
         _rider.Frame = (int)(t * 6) % 2 == 0 ? "ride0" : "ride1";
     }

@@ -524,7 +524,7 @@ public partial class MainWindow : Window
                     ? "Your CPU does not report a temperature to me. Open the log (gear > Report and request) and send it with a bug report."
                     : "This part does not report a temperature.", 12, "MutedBrush"));
             }
-            wrap.Children.Add(Views.Card(body, tall ? double.NaN : 270));
+            wrap.Children.Add(Views.Card(body, tall ? double.NaN : 258));
         }
         if (_main.Any(m => m.Lines.Source == LimitSource.GeneralEstimate))
         {
