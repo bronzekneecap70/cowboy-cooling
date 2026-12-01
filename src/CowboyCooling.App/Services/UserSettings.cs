@@ -10,6 +10,8 @@ public sealed class UserSettings
     public TempUnit Unit { get; set; } = TempUnit.Celsius;
     public int UpdateSeconds { get; set; } = 1;
     public bool AdminAsked { get; set; }
+    /// <summary>The user agreed to admin rights once: start with admin rights every time (Windows still asks). Off in Settings > About.</summary>
+    public bool StartWithAdmin { get; set; }
     public bool RodeoMode { get; set; } = true;
     public bool ShowMascot { get; set; } = true;
     public bool HolidayCostumes { get; set; } = true;

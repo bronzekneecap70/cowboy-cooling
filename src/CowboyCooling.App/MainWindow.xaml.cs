@@ -80,6 +80,7 @@ public partial class MainWindow : Window
 
     private async Task StartAsync()
     {
+        if (RelaunchWithAdminIfChosen()) return; // the copy with admin rights takes over
         SetStatus(AlertLevel.Ok, "Starting the sensors...");
         var v = Assembly.GetExecutingAssembly().GetName().Version;
         Log.Info($"Start: Cowboy Cooling {v}, Windows {Environment.OSVersion.Version}, admin {(SensorService.IsAdmin ? "yes" : "no")}, PawnIO {(SensorService.HasPawnIo ? "yes" : "no")}, window {(int)ActualWidth}x{(int)ActualHeight}");
@@ -300,17 +301,43 @@ public partial class MainWindow : Window
             "Yes, restart with admin", "Not now", yes => { if (yes) RestartAsAdmin(); });
     }
 
+    /// <summary>Restarts with admin rights and remembers the choice (owner 2026-12-01), so later starts ask Windows for them too.</summary>
     public void RestartAsAdmin()
+    {
+        _settings.StartWithAdmin = true;
+        _settings.Save();
+        if (StartElevated()) { Application.Current.Shutdown(); return; }
+        _settings.StartWithAdmin = false;
+        _settings.Save();
+        MessageDialog.Show(this, "Not restarted", "Windows did not allow admin rights. I keep running without them.");
+    }
+
+    /// <summary>Starts a new copy with admin rights (Windows shows its prompt). False when the user or Windows said no.</summary>
+    private static bool StartElevated()
     {
         try
         {
             Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" });
-            Application.Current.Shutdown();
+            Log.Info("Restart with admin rights");
+            return true;
         }
-        catch (System.ComponentModel.Win32Exception)
+        catch (System.ComponentModel.Win32Exception ex)
         {
-            MessageDialog.Show(this, "Not restarted", "Windows did not allow admin rights. I keep running without them.");
+            Log.Info("Admin rights not given: " + ex.NativeErrorCode);
+            return false;
         }
+    }
+
+    /// <summary>
+    /// At start: if the user chose admin rights before, ask Windows for them again. If Windows says no,
+    /// this copy keeps running without them (the choice stays; it can be turned off in Settings > About).
+    /// </summary>
+    private bool RelaunchWithAdminIfChosen()
+    {
+        if (!_settings.StartWithAdmin || SensorService.IsAdmin || ShotsMode) return false;
+        if (!StartElevated()) return false;
+        Application.Current.Shutdown();
+        return true;
     }
 
     // ---------- Network ----------
@@ -866,6 +893,22 @@ public partial class MainWindow : Window
         body.Children.Add(Views.Text("I change fan speeds only after you click Yes, and I give the fans back to the BIOS when you exit. I never change clocks, voltages, BIOS, drivers or Windows settings. I send nothing about your PC. Online, I only download the parts list and send reports when you click Send.", 13));
         body.Children.Add(Views.Text(TempData.DownloadedAt is { } at ? $"\nParts list downloaded: {at:g}" : "\nParts list: not downloaded yet (go Online). Until then, the warning lines are a general estimate.", 13, "MutedBrush"));
         body.Children.Add(Views.Text(SensorService.IsAdmin ? "\nAdmin rights: yes (CPU and motherboard sensors can be read)." : "\nAdmin rights: no. The CPU temperature and motherboard sensors need admin rights.", 13, "MutedBrush"));
+        var always = new Button
+        {
+            Content = _settings.StartWithAdmin ? "Stop starting with admin rights" : "Always start with admin rights",
+            Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
+            ToolTip = "On: each start asks Windows for admin rights, so I can read the CPU temperature. Windows shows its prompt each time. Off: I start without admin rights.",
+        };
+        always.Click += (_, _) =>
+        {
+            _settings.StartWithAdmin = !_settings.StartWithAdmin;
+            _settings.Save();
+            MessageDialog.Show(this, "Saved", _settings.StartWithAdmin
+                ? "From the next start, I ask Windows for admin rights."
+                : "From the next start, I start without admin rights. The CPU temperature then needs a restart with admin rights.");
+            RenderSelected();
+        };
+        body.Children.Add(always);
         if (!SensorService.IsAdmin)
         {
             var b = new Button { Content = "Restart with admin rights", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
