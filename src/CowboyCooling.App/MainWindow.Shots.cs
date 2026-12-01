@@ -39,7 +39,7 @@ public partial class MainWindow
             foreach (var page in pages)
             {
                 if (page == "Settings") OnSettings(this, new RoutedEventArgs());
-                else if (Nav.Children.OfType<RadioButton>().FirstOrDefault() is { } first) { first.IsChecked = false; first.IsChecked = true; }
+                else ShowDashboardForShot();
                 await Task.Delay(1200);
                 Save(Path.Combine(folder, $"{name}-{page.ToLowerInvariant()}.png"), this);
             }
@@ -50,7 +50,7 @@ public partial class MainWindow
         var all = Groups().Where(g => g.More.Count > 0).Select(g => g.Id).ToList();
         sizes[0].Apply();
         _settings.OpenGroups = all.ToList();
-        if (Nav.Children.OfType<RadioButton>().FirstOrDefault() is { } dash) { dash.IsChecked = false; dash.IsChecked = true; }
+        ShowDashboardForShot();
         await Task.Delay(1200);
         Save(Path.Combine(folder, "1-windowed-dashboard-open.png"), this);
 
@@ -69,6 +69,12 @@ public partial class MainWindow
         _settings.Save();
         Log.Info("Layout shots saved");
         Close();
+    }
+
+    private void ShowDashboardForShot()
+    {
+        if (Nav.Children.OfType<RadioButton>().FirstOrDefault() is { } first) first.IsChecked = true;
+        ShowPage(Pages.All.First(p => p.Name == "Dashboard"), sayHello: false);
     }
 
     private static void Save(string path, Window window)

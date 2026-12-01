@@ -16,7 +16,7 @@
       }
     },
     "gpu": {
-      "label": "Graphics card core",
+      "label": "Graphics Card core",
       "lines": {
         "warm": 75,
         "hot": 83,
@@ -29,7 +29,7 @@
       }
     },
     "gpuHotSpot": {
-      "label": "Graphics card hot spot",
+      "label": "Graphics Card hot spot",
       "lines": {
         "warm": 90,
         "hot": 98,
@@ -42,7 +42,7 @@
       }
     },
     "gpuMemory": {
-      "label": "Graphics card memory",
+      "label": "Graphics Card memory",
       "lines": {
         "warm": 90,
         "hot": 98,

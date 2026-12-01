@@ -40,7 +40,9 @@ public partial class MainWindow
 
         foreach (var gpu in entries.Where(e => e.Part.Kind == "gpu" && !used.Contains(e.Key)))
         {
-            var more = entries.Where(e => e.Part.PartId == gpu.Part.PartId && e.Part.Kind is "gpuHotSpot" or "gpuMemory").ToList();
+            // The hot spot and memory entries carry the sensor id ("/gpu-nvidia/0/temperature/2"), which starts with the card's id.
+            var more = entries.Where(e => e.Part.Kind is "gpuHotSpot" or "gpuMemory"
+                                          && (e.Part.PartId == gpu.Part.PartId || e.Part.PartId.StartsWith(gpu.Part.PartId + "/", StringComparison.Ordinal))).ToList();
             groups.Add(new PartGroup("gpu:" + gpu.Part.PartId, "Graphics Card", gpu, more));
             used.Add(gpu.Key);
             used.UnionWith(more.Select(e => e.Key));
