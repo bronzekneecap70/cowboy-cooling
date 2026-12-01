@@ -17,8 +17,8 @@ public static class TempData
     public static event Action? Changed;
 
     /// <summary>The downloaded list for a kind ("cpu", "gpu"), or null when nothing was downloaded yet.</summary>
-    public static PartList? ListFor(string kind) =>
-        Lists.TryGetValue(kind is "gpuHotSpot" or "gpuMemory" ? "gpu" : kind, out var l) ? l : null;
+    /// The maker's limit is for the graphics chip only, so the hot spot and the memory keep their general range.
+    public static PartList? ListFor(string kind) => Lists.TryGetValue(kind, out var l) ? l : null;
 
     public static DateTime? DownloadedAt { get; private set; }
 
