@@ -69,21 +69,25 @@ public partial class MainWindow
         if (_main.Count == 0) return Waiting();
         var tall = IsTall;
         Panel wrap = tall ? new StackPanel() : new WrapPanel();
+        var cards = new List<Border>();
         foreach (var group in Groups())
         {
             // A column: the group card, and under it the parts that open from it.
             var column = new StackPanel { Width = tall ? double.NaN : 270, VerticalAlignment = VerticalAlignment.Top };
             var open = _settings.OpenGroups.Contains(group.Id);
             column.Children.Add(GroupCard(group, open));
+            cards.Add((Border)column.Children[^1]);
             if (open)
                 foreach (var e in group.More)
                 {
                     var card = Views.Card(PartBody(e));
-                    card.Margin = new Thickness(14, 0, 12, 12);
+                    card.Margin = new Thickness(0, 0, 12, 12);
                     column.Children.Add(card);
+                    cards.Add(card);
                 }
             wrap.Children.Add(column);
         }
+        MatchHeights(cards);
         if (_main.Any(m => m.Lines.Source == LimitSource.GeneralEstimate && HasMakerLimit(m.Part)))
         {
             var panel = new StackPanel();
@@ -93,6 +97,23 @@ public partial class MainWindow
             return panel;
         }
         return wrap;
+    }
+
+    private double _cardHeight;
+
+    /// <summary>Every Dashboard card gets the height of the tallest one (owner 2026-12-01: matching sizes).</summary>
+    private void MatchHeights(List<Border> cards)
+    {
+        foreach (var c in cards) c.MinHeight = _cardHeight;
+        if (cards.Count == 0) return;
+        cards[0].Loaded += (_, _) =>
+        {
+            foreach (var c in cards) c.MinHeight = 0;
+            foreach (var c in cards) c.UpdateLayout();
+            var tallest = cards.Max(c => c.ActualHeight);
+            if (Math.Abs(tallest - _cardHeight) > 0.5) _cardHeight = tallest;
+            foreach (var c in cards) c.MinHeight = _cardHeight;
+        };
     }
 
     /// <summary>The card of a group. A click on it opens or closes the group (when it has more parts).</summary>

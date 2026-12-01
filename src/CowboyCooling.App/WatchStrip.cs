@@ -203,10 +203,13 @@ public sealed class WatchStrip : Window
     {
         var brush = Views.LevelBrush(item.Level);
         var stack = new StackPanel();
-        stack.Children.Add(Views.Text(arrow is null ? item.Name : $"{item.Name}  {arrow}", 11, "MutedBrush"));
+        var name = Views.Text(arrow is null ? item.Name : $"{item.Name}  {arrow}", 11, "MutedBrush");
+        name.TextWrapping = TextWrapping.NoWrap;
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
+        stack.Children.Add(name);
         var shown = statusOnly ? $"{Views.LevelIcon(item.Level)} {AlertLevelText.Word(item.Level)}"
             : item.TempC is { } t ? $"{Views.LevelIcon(item.Level)} {Temperature.Format(t, _unit)}" : "–";
-        var value = Views.Text(shown, inner ? 17 : 20, "TextBrush", true);
+        var value = Views.Text(shown, 20, "TextBrush", true);
         value.Foreground = item.TempC is null && !statusOnly ? Views.Res("MutedBrush") : brush;
         stack.Children.Add(value);
         var tile = new Border
@@ -218,7 +221,7 @@ public sealed class WatchStrip : Window
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(10, 5, 12, 5),
             Margin = new Thickness(0, 0, 8, 8),
-            MinWidth = 96,
+            Width = 176, // every tile the same size (owner 2026-12-01)
             ToolTip = statusOnly ? $"Storage: {AlertLevelText.Word(item.Level)}. Click to show every drive."
                 : $"{item.Name}: {AlertLevelText.Word(item.Level)}. {AlertLevelText.Explain(item.Level)}" + (arrow is null ? "" : " Click to show or hide the other parts."),
         };
