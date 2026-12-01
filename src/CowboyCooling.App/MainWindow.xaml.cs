@@ -116,6 +116,12 @@ public partial class MainWindow : Window
         try
         {
             _readings = await Task.Run(_sensors.Read);
+            if (DateTime.Now - _driveHealthAt > TimeSpan.FromMinutes(1))
+            {
+                _driveHealthAt = DateTime.Now;
+                _driveHealth = await Task.Run(_sensors.DriveHealth);
+                WarnDriveHealth();
+            }
             Evaluate();
         }
         finally { _reading = false; }
@@ -742,18 +748,25 @@ public partial class MainWindow : Window
                 {
                     var problem = spare is { } s && spareLimit is { } sl && s <= sl;
                     var worn = used is >= 100;
+                    var result = HealthOf(drive.Key, problem || worn);
                     var tags = new WrapPanel();
-                    if (spare is null && used is null)
-                        tags.Children.Add(Views.Tag("Unknown", Views.Res("InputBrush"), Views.Res("SandBrush"), "This drive does not report health values that I can read. Hard disks and some SATA SSDs need admin rights for this."));
-                    else if (problem || worn)
-                        tags.Children.Add(Views.Tag("! Drive reports problems", Views.Res("DangerBrush"), Views.Res("OnAccentBrush"), "The drive says its spare space is used up or its write life is at the end. Back up your files soon."));
-                    else
-                        tags.Children.Add(Views.Tag("✓ Drive is healthy", Views.Res("OkBrush"), Views.Res("OnAccentBrush"), "The drive reports no problem with its spare space or its write life."));
+                    tags.Children.Add(result.Level switch
+                    {
+                        DriveVerdict.Bad => Views.Tag("! Drive reports problems", Views.Res("DangerBrush"), Views.Res("OnAccentBrush"), "The drive reports damage or the end of its life. Back up your files soon and plan a new drive."),
+                        DriveVerdict.Caution => Views.Tag("! Check this drive", Views.Res("WarmBrush"), Views.Res("OnAccentBrush"), "The drive reports early signs of wear or damage. Back up your important files and look here again in a few days."),
+                        DriveVerdict.Good => Views.Tag("✓ Drive is healthy", Views.Res("OkBrush"), Views.Res("OnAccentBrush"), "The drive's own health check and its damage counters show no problem."),
+                        _ => Views.Tag("Unknown", Views.Res("InputBrush"), Views.Res("SandBrush"), SensorService.IsAdmin
+                            ? "This drive does not report health values that I can read."
+                            : "SATA SSDs and hard disks give their health only to programs with admin rights. Click ⓘ on the CPU card and restart with admin rights to see it."),
+                    });
                     body.Children.Add(tags);
+                    foreach (var reason in result.Reasons) body.Children.Add(Views.Text(reason, 13));
                     break;
                 }
                 case "Wear and Life":
-                    body.Children.Add(Views.Text(used is { } u ? $"Write life used: {u:0} % (about {Math.Max(0, 100 - u):0} % left)" : "Write life used: not reported", 13));
+                    var lifeLeft = _driveHealth.FirstOrDefault(h => h.PartId == drive.Key)?.LifeLeft;
+                    body.Children.Add(Views.Text(used is { } u ? $"Write life used: {u:0} % (about {Math.Max(0, 100 - u):0} % left)"
+                        : lifeLeft is { } ll ? $"Write life left: {ll:0} %" : "Write life used: not reported", 13));
                     body.Children.Add(Views.Text(spare is { } sp ? $"Spare space left: {sp:0} %" : "Spare space left: not reported", 13));
                     var written = Value("Data Written");
                     body.Children.Add(Views.Text(written is { } wr ? $"Data written in total: {wr:0} GB" : "Data written in total: not reported", 13));

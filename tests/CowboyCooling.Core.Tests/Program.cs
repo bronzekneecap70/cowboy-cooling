@@ -1,3 +1,4 @@
+using CowboyCooling.Core.Sensors;
 using System.Reflection;
 using CowboyCooling.Core;
 using CowboyCooling.Core.Alerts;
@@ -364,6 +365,18 @@ static class HistoryTests
         Check(list.Find("AMD Ryzen 5 7600X3D 6-Core Processor")?.MaxC == 89, "7600X3D is not the 7600");
         Check(list.Find("AMD Ryzen 5 7600 6-Core Processor")?.MaxC == 95, "7600");
         Check(list.Find("AMD Ryzen 7 9700X 8-Core Processor")?.MaxC == 95, "9700X");
+    }
+
+    public static void DriveHealthRules()
+    {
+        DriveHealthInfo D(DriveVerdict v, double? life, params (int, ulong)[] raws) =>
+            new("/hdd/1", "x", false, false, v, life, raws.ToDictionary(r => r.Item1, r => r.Item2));
+        Check(DriveHealthCheck.Evaluate(D(DriveVerdict.Good, 98, (5, 0))).Level == DriveVerdict.Good, "good");
+        var pending = DriveHealthCheck.Evaluate(D(DriveVerdict.Good, null, (197, 8)));
+        Check(pending.Level == DriveVerdict.Caution && pending.Reasons.Single().StartsWith("8 sectors waiting"), "pending sectors give Caution");
+        Check(DriveHealthCheck.Evaluate(D(DriveVerdict.Bad, null)).Level == DriveVerdict.Bad, "drive's own Bad");
+        Check(DriveHealthCheck.Evaluate(D(DriveVerdict.Unknown, 7)).Level == DriveVerdict.Caution, "low life");
+        Check(DriveHealthCheck.Evaluate(D(DriveVerdict.Unknown, null)).Level == DriveVerdict.Unknown, "nothing readable");
     }
 
     public static void GameDetection()

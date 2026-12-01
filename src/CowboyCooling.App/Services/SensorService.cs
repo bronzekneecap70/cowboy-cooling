@@ -90,6 +90,47 @@ public sealed class SensorService : IDisposable
         }
     }
 
+    /// <summary>Health of each drive (SSD, NVMe, hard disk) from the drive's own SMART data. Read only. SATA drives need admin rights.</summary>
+    public IReadOnlyList<DriveHealthInfo> DriveHealth()
+    {
+        var list = new List<DriveHealthInfo>();
+        lock (_lock)
+        {
+            if (!_open) return list;
+            foreach (var hw in _computer.Hardware)
+            {
+                if (hw is not LibreHardwareMonitor.Hardware.Storage.StorageDevice device) continue;
+                try
+                {
+                    var storage = device.Storage;
+                    var smart = storage.Smart;
+                    var verdict = smart.DiskStatus switch
+                    {
+                        DiskInfoToolkit.Enums.Interop.DiskStatus.Good => DriveVerdict.Good,
+                        DiskInfoToolkit.Enums.Interop.DiskStatus.Caution => DriveVerdict.Caution,
+                        DiskInfoToolkit.Enums.Interop.DiskStatus.Bad => DriveVerdict.Bad,
+                        _ => DriveVerdict.Unknown,
+                    };
+                    double? life = smart.Life is { } l && l >= 0 && l <= 100 ? l : null;
+                    var raws = new Dictionary<int, ulong>();
+                    foreach (var a in smart.SmartAttributes ?? new())
+                        raws[a.Attribute.ID] = Raw(a.Attribute.RawValue);
+                    list.Add(new DriveHealthInfo(hw.Identifier.ToString(), hw.Name, storage.IsNVMe, storage.IsSSD, verdict, life, raws));
+                }
+                catch (Exception ex) { Log.Warn("Drive health not readable: " + ex.Message); }
+            }
+        }
+        return list;
+    }
+
+    /// <summary>SMART raw values are 6 bytes, low byte first. Most counters use only the low 4.</summary>
+    private static ulong Raw(byte[] bytes)
+    {
+        ulong v = 0;
+        for (var i = Math.Min(bytes.Length, 6) - 1; i >= 0; i--) v = v << 8 | bytes[i];
+        return v;
+    }
+
     // ---------- Fan control ----------
 
     private readonly HashSet<string> _touched = new();

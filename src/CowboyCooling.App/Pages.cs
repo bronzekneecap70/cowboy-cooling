@@ -49,7 +49,7 @@ public static class Pages
         }),
         new Page("Drive Health", "Doc's Office", "Health and wear of your drives.", new[]
         {
-            new SubPage("Health", "\"Drive is healthy\" or \"Drive reports problems\", in plain words."),
+            new SubPage("Health", "\"Drive is healthy\", \"Check this drive\" or \"Drive reports problems\", in plain words, for NVMe, SATA SSDs and hard disks."),
             new SubPage("Wear and Life", "How much of the drive's write life is used, and power-on hours."),
             new SubPage("Details", "The drive's own SMART values, for experts."),
         }),
