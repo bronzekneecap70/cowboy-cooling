@@ -5,7 +5,7 @@
         Title="Cowboy Cooling" Width="1280" Height="820" MinWidth="720" MinHeight="560"
         Background="{DynamicResource BgBrush}" Icon="pack://application:,,,/Assets/app.ico"
         WindowStartupLocation="Manual" UseLayoutRounding="True">
-    <Grid x:Name="RootGrid" SizeChanged="Root_SizeChanged">
+    <Grid x:Name="RootGrid" SizeChanged="Root_SizeChanged" Background="{DynamicResource BgBrush}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="230"/>
             <ColumnDefinition Width="*"/>

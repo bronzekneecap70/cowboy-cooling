@@ -121,7 +121,7 @@ public static class Views
     /// <summary>A 60-second line of the last values (no axis: it only shows the trend).</summary>
     public static UIElement Spark(IReadOnlyList<double> values, Brush stroke)
     {
-        var line = new Polyline { Stroke = stroke, StrokeThickness = 2, Height = 34, Width = 220, Stretch = Stretch.None };
+        var line = new Polyline { Stroke = stroke, StrokeThickness = 2, Height = 34, Width = 220, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Left };
         if (values.Count >= 2)
         {
             var min = values.Min() - 2; var max = values.Max() + 2;

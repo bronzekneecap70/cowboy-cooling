@@ -354,7 +354,8 @@ public partial class MainWindow : Window
     /// <summary>Tall window: the sidebar becomes a top bar (its parts side by side, they wrap). Wide window: the normal sidebar.</summary>
     private void UseTallLayout(bool tall)
     {
-        FrameworkElement[] parts = { LogoBlock, NavScroll, SidebarFooter };
+        // Tall: name block and Watch strip on the first line, the tabs under them.
+        FrameworkElement[] parts = { LogoBlock, SidebarFooter, NavScroll };
         if (_sidebarMargins.Count == 0)
             foreach (var p in parts) _sidebarMargins[p] = p.Margin;
         SidebarDock.Children.Clear();
@@ -362,7 +363,7 @@ public partial class MainWindow : Window
         foreach (var p in parts)
         {
             p.Margin = tall ? new Thickness(0, 0, 28, 8) : _sidebarMargins[p];
-            if (tall) SidebarWrap.Children.Add(p);
+            if (tall) { SidebarWrap.Children.Add(p); if (p == SidebarFooter) p.VerticalAlignment = VerticalAlignment.Bottom; }
             else
             {
                 DockPanel.SetDock(p, p == LogoBlock ? Dock.Top : p == SidebarFooter ? Dock.Bottom : Dock.Top);
@@ -376,7 +377,7 @@ public partial class MainWindow : Window
         Nav.ItemWidth = tall ? double.NaN : 198;
         NavScroll.VerticalScrollBarVisibility = tall ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
         LogoBlock.Width = tall ? 230 : double.NaN;
-        SidebarFooter.Width = tall ? 200 : double.NaN;
+        VersionText.Visibility = tall ? Visibility.Collapsed : Visibility.Visible; // the top bar stays short
 
         Grid.SetRowSpan(SidebarBorder, tall ? 1 : 2);
         Grid.SetColumnSpan(SidebarBorder, tall ? 2 : 1);
