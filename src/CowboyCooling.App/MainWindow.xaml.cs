@@ -436,16 +436,34 @@ public partial class MainWindow : Window
     /// <summary>On a narrow page area Deputy steps out, so the content and buttons keep their space.</summary>
     private void Main_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var room = e.NewSize.Width >= 960;
-        if (room == _deputyRoom && e.PreviousSize.Width > 0) return;
+        var scale = MascotScale(e.NewSize.Height);
+        var room = e.NewSize.Width >= ColumnWidth(scale) + 580;
+        if (room == _deputyRoom && scale == _mascotScale && e.PreviousSize.Width > 0) return;
         _deputyRoom = room;
+        _mascotScale = scale;
+        Corner.SetScale(scale);
         UpdateDeputyColumn();
     }
+
+    private int _mascotScale = 4;
+
+    /// <summary>
+    /// Family ground rule 16: the mascot's full body is about a quarter of the page height, between 180 and 300 px,
+    /// at the largest whole pixel scale that fits (crisp pixels). Deputy is 50 pixels tall: scale 4, 5 or 6.
+    /// </summary>
+    private static int MascotScale(double pageHeight)
+    {
+        var target = Math.Clamp(pageHeight / 4, 180, 300);
+        return Math.Clamp((int)(target / Controls.DeputyCorner.SpriteHeight), 4, 6);
+    }
+
+    /// <summary>Deputy (36 px) and Chilly Filly (52 px) side by side, plus the gap and the margins.</summary>
+    private static double ColumnWidth(int scale) => 88 * scale + 28;
 
     private void UpdateDeputyColumn()
     {
         var show = _settings.ShowMascot && _deputyRoom;
-        DeputyColumn.Width = new GridLength(show ? 380 : 0);
+        DeputyColumn.Width = new GridLength(show ? ColumnWidth(_mascotScale) : 0);
         Corner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 

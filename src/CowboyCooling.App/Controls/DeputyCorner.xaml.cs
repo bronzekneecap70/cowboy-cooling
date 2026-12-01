@@ -15,6 +15,16 @@ namespace CowboyCooling.App.Controls;
 /// </summary>
 public partial class DeputyCorner : UserControl
 {
+    /// <summary>Deputy's full-body height in art pixels (deputy_ok frame).</summary>
+    public const int SpriteHeight = 50;
+
+    /// <summary>Sets the whole-number pixel scale of Deputy and Chilly Filly (family ground rule 16).</summary>
+    public void SetScale(int scale)
+    {
+        Deputy.Scale = scale;
+        Filly.Scale = scale;
+    }
+
     private static readonly double[] PopSteps = { 0.55, 0.85, 1.06, 1.0 };
 
     private readonly DispatcherTimer _bounce = new() { Interval = TimeSpan.FromMilliseconds(450) };
