@@ -1,6 +1,12 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using CowboyCooling.App.Controls;
 using CowboyCooling.App.Services;
 using CowboyCooling.Core;
 using CowboyCooling.Core.Alerts;
@@ -8,13 +14,25 @@ using CowboyCooling.Core.Alerts;
 namespace CowboyCooling.App;
 
 /// <summary>
-/// A thin window, always on top, that shows only the live temperatures. It reads nothing itself:
-/// the main window gives it the values on each tick. Drag to move, right-click to close.
+/// A small window, always on top, that shows only the live temperatures. It reads nothing itself:
+/// the main window gives it the values on each tick. Drag to move, X (or right-click) to close.
+/// Along the bottom runs a short trail: tumbleweeds roll by and Deputy rides Chilly Filly, so the user
+/// can see at a glance that the strip is alive. The "live" dot blinks on each new reading.
 /// </summary>
 public sealed class WatchStrip : Window
 {
+    private const double TrailHeight = 78;
+
     private readonly UserSettings _settings;
-    private readonly WrapPanel _row = new() { Margin = new Thickness(8, 6, 8, 6) };
+    private readonly WrapPanel _tiles = new() { Margin = new Thickness(12, 4, 4, 2) };
+    private readonly Ellipse _liveDot = new() { Width = 8, Height = 8, Margin = new Thickness(10, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly Canvas _trail = new() { Height = TrailHeight, ClipToBounds = true };
+    private readonly PixelSprite _rider = new() { Frame = "ride0", Scale = 1 };
+    private readonly List<(PixelSprite Sprite, double Speed, double Phase)> _weeds = new();
+    private readonly List<(PixelSprite Sprite, double At)> _cacti = new();
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private readonly DateTime _start = DateTime.Now;
+    private double _riderX = double.NaN;
 
     public WatchStrip(UserSettings settings)
     {
@@ -25,39 +43,171 @@ public sealed class WatchStrip : Window
         Topmost = true;
         ShowInTaskbar = false;
         SizeToContent = SizeToContent.Height;
-        Width = 520;
-        MinWidth = 140;
-        SetResourceReference(BackgroundProperty, "SidebarBrush");
+        Width = 560;
+        MinWidth = 300;
+        SetResourceReference(BackgroundProperty, "BgBrush");
         SetResourceReference(BorderBrushProperty, "LineBrush");
         BorderThickness = new Thickness(1);
-        ToolTip = "Watch strip: live temperatures only. Drag to move. Right-click to close.";
-        Content = _row;
         if (!double.IsNaN(settings.WatchLeft) && !double.IsNaN(settings.WatchTop))
         {
             WindowStartupLocation = WindowStartupLocation.Manual;
             Left = settings.WatchLeft; Top = settings.WatchTop;
         }
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+        Content = BuildLayout();
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
         MouseRightButtonUp += (_, _) => Close();
         LocationChanged += (_, _) => { _settings.WatchLeft = Left; _settings.WatchTop = Top; };
         Closing += (_, _) => _settings.Save();
-        _row.Children.Add(Views.Text("Waiting for values...", 12, "MutedBrush"));
+        Closed += (_, _) => _clock.Stop();
+        _trail.SizeChanged += (_, _) => PlaceCacti();
+        _clock.Tick += (_, _) => Animate();
+        Loaded += (_, _) => _clock.Start();
+        _tiles.Children.Add(Views.Text("Waiting for values...", 13, "MutedBrush"));
+    }
+
+    private UIElement BuildLayout()
+    {
+        var root = new DockPanel();
+        root.SetResourceReference(Panel.BackgroundProperty, "BgBrush"); // also gives the layout picture its background
+
+        // Family top stripe: turquoise, burnt orange, peach, sand.
+        var stripe = new UniformGrid { Columns = 4, Height = 4 };
+        foreach (var c in new[] { "#3FC1B0", "#D9692B", "#F2B48C", "#E3C99A" })
+            stripe.Children.Add(new Rectangle { Fill = (Brush)new BrushConverter().ConvertFromString(c)! });
+        DockPanel.SetDock(stripe, Dock.Top);
+        root.Children.Add(stripe);
+
+        // Header: name, live dot, close X.
+        var header = new DockPanel { Margin = new Thickness(12, 6, 6, 2), LastChildFill = false };
+        var close = new Button
+        {
+            Content = "✕",
+            Style = (Style)Application.Current.FindResource("GhostButton"),
+            Padding = new Thickness(9, 2, 9, 3),
+            FontSize = 13,
+            ToolTip = "Close the Watch strip. Open it again from the sidebar.",
+            Cursor = Cursors.Hand,
+        };
+        System.Windows.Automation.AutomationProperties.SetName(close, "Close the Watch strip");
+        close.Click += (_, _) => Close();
+        DockPanel.SetDock(close, Dock.Right);
+        header.Children.Add(close);
+        var title = new TextBlock { Text = "Watch strip", FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Style = (Style)Application.Current.FindResource("TitleText") };
+        header.Children.Add(title);
+        _liveDot.SetResourceReference(Shape.FillProperty, "OkBrush");
+        header.Children.Add(_liveDot);
+        var live = Views.Text("live", 11, "MutedBrush");
+        live.VerticalAlignment = VerticalAlignment.Center;
+        header.Children.Add(live);
+        header.ToolTip = "The dot blinks each time new temperatures come in. Drag the strip to move it.";
+        DockPanel.SetDock(header, Dock.Top);
+        root.Children.Add(header);
+
+        // The trail along the bottom: sand ground, cacti, tumbleweeds and the rider.
+        BuildTrail();
+        DockPanel.SetDock(_trail, Dock.Bottom);
+        root.Children.Add(_trail);
+
+        root.Children.Add(_tiles);
+        return root;
+    }
+
+    private void BuildTrail()
+    {
+        var ground = new Rectangle { Height = 4 };
+        ground.SetResourceReference(Shape.FillProperty, "SandBrush");
+        Canvas.SetBottom(ground, 6); Canvas.SetLeft(ground, 0);
+        ground.Width = 4000;
+        var under = new Rectangle { Height = 6, Width = 4000 };
+        under.SetResourceReference(Shape.FillProperty, "MesaBrush");
+        Canvas.SetBottom(under, 0);
+        _trail.Children.Add(under);
+        _trail.Children.Add(ground);
+
+        foreach (var at in new[] { 0.18, 0.72 })
+        {
+            var cactus = new PixelSprite { Frame = "cactus", Scale = 2 };
+            Canvas.SetBottom(cactus, 9);
+            _trail.Children.Add(cactus);
+            _cacti.Add((cactus, at));
+        }
+        foreach (var (speed, phase) in new[] { (70.0, 0.0), (95.0, 0.55) })
+        {
+            var weed = new PixelSprite { Frame = "tumble0", Scale = 2 };
+            _trail.Children.Add(weed);
+            _weeds.Add((weed, speed, phase));
+        }
+        Canvas.SetBottom(_rider, 7);
+        _trail.Children.Add(_rider);
+        _trail.ToolTip = "Deputy and Chilly Filly ride the trail while the strip runs. If they stop, the strip has stopped.";
+    }
+
+    private void PlaceCacti()
+    {
+        foreach (var (sprite, at) in _cacti)
+            Canvas.SetLeft(sprite, Math.Round(_trail.ActualWidth * at));
+    }
+
+    /// <summary>Moves the trail one step. Everything travels left, with the wind.</summary>
+    private void Animate()
+    {
+        var w = _trail.ActualWidth;
+        if (w <= 0) return;
+        var t = (DateTime.Now - _start).TotalSeconds;
+
+        foreach (var (sprite, speed, phase) in _weeds)
+        {
+            var span = w + 60;
+            var x = w + 30 - ((t * speed + phase * span) % span);
+            var hop = Math.Abs(Math.Sin(t * speed / 18 + phase * 7)) * 14;
+            Canvas.SetLeft(sprite, Math.Round(x));
+            Canvas.SetBottom(sprite, Math.Round(9 + hop));
+            sprite.Frame = "tumble" + (int)(t * speed / 12 % 4);
+        }
+
+        // The rider trots slowly; at the left edge he comes back in on the right.
+        if (double.IsNaN(_riderX)) _riderX = w * 0.55;
+        _riderX -= 1.1;
+        if (_riderX < -60) _riderX = w + 10;
+        Canvas.SetLeft(_rider, Math.Round(_riderX));
+        _rider.Frame = (int)(t * 6) % 2 == 0 ? "ride0" : "ride1";
     }
 
     public void Show(IReadOnlyList<(string Name, double TempC, AlertLevel Level)> parts, TempUnit unit)
     {
-        _row.Children.Clear();
-        if (parts.Count == 0) { _row.Children.Add(Views.Text("No temperatures yet.", 12, "MutedBrush")); return; }
+        Blink(parts.Count == 0 ? AlertLevel.Ok : parts.Max(p => p.Level));
+        _tiles.Children.Clear();
+        if (parts.Count == 0) { _tiles.Children.Add(Views.Text("No temperatures yet.", 13, "MutedBrush")); return; }
         foreach (var (name, t, level) in parts)
         {
-            var item = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 14, 2) };
-            item.Children.Add(Views.Text(name + " ", 12, "MutedBrush"));
-            var value = Views.Text(Temperature.Format(t, unit), 16, "TextBrush", true);
-            value.Foreground = Views.LevelBrush(level);
-            value.ToolTip = AlertLevelText.Word(level) + ": " + AlertLevelText.Explain(level);
-            item.Children.Add(value);
-            _row.Children.Add(item);
+            var brush = Views.LevelBrush(level);
+            var stack = new StackPanel();
+            stack.Children.Add(Views.Text(name, 11, "MutedBrush"));
+            var value = Views.Text($"{Views.LevelIcon(level)} {Temperature.Format(t, unit)}", 20, "TextBrush", true);
+            value.Foreground = brush;
+            stack.Children.Add(value);
+            _tiles.Children.Add(new Border
+            {
+                Child = stack,
+                Background = Views.Res("CardBrush"),
+                BorderBrush = brush,
+                BorderThickness = new Thickness(0, 0, 0, 3),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 5, 12, 5),
+                Margin = new Thickness(0, 0, 8, 8),
+                MinWidth = 96,
+                ToolTip = $"{name}: {AlertLevelText.Word(level)}. {AlertLevelText.Explain(level)}",
+            });
         }
     }
+
+    /// <summary>The live dot lights up in the level color and fades, once per new reading.</summary>
+    private void Blink(AlertLevel worst)
+    {
+        _liveDot.Fill = Views.LevelBrush(worst);
+        _liveDot.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(1400)));
+    }
 }
+

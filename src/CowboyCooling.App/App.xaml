@@ -57,11 +57,11 @@
         <Style x:Key="NavButton" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="8,2"/>
+            <Setter Property="Margin" Value="0,2"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="12,8" BorderThickness="3,0,0,0" BorderBrush="Transparent">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="14,10" BorderThickness="3,0,0,0" BorderBrush="Transparent">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>

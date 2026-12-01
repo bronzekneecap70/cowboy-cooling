@@ -9,7 +9,7 @@ namespace CowboyCooling.App;
 
 /// <summary>
 /// Layout check for test builds: "--layout-shots=&lt;folder&gt;" opens the program, saves pictures of the
-/// Dashboard and Settings at three window sizes (windowed, full screen horizontal, vertical), and closes.
+/// Dashboard and Settings at three window sizes (windowed, full screen horizontal, vertical) and the Watch strip, and closes.
 /// Nothing is sent. The pictures show only this program's window.
 /// </summary>
 public partial class MainWindow
@@ -41,21 +41,27 @@ public partial class MainWindow
                 if (page == "Settings") OnSettings(this, new RoutedEventArgs());
                 else if (Nav.Children.OfType<RadioButton>().FirstOrDefault() is { } first) { first.IsChecked = false; first.IsChecked = true; }
                 await Task.Delay(1200);
-                Save(Path.Combine(folder, $"{name}-{page.ToLowerInvariant()}.png"));
+                Save(Path.Combine(folder, $"{name}-{page.ToLowerInvariant()}.png"), this);
             }
         }
+        // The Watch strip as well (opened only for the picture if it was closed).
+        var hadStrip = _strip is not null;
+        ToggleStrip(true);
+        await Task.Delay(1500);
+        if (_strip is { } strip) Save(Path.Combine(folder, "4-watch-strip.png"), strip);
+        if (!hadStrip) ToggleStrip(false);
         Log.Info("Layout shots saved");
         Close();
     }
 
-    private void Save(string path)
+    private static void Save(string path, Window window)
     {
         try
         {
-            UpdateLayout();
-            var w = ActualWidth; var h = ActualHeight;
-            var dpi = VisualTreeHelper.GetDpi(this);
-            var target = Content as Visual ?? this;
+            window.UpdateLayout();
+            var w = window.ActualWidth; var h = window.ActualHeight;
+            var dpi = VisualTreeHelper.GetDpi(window);
+            var target = window.Content as Visual ?? window;
             var size = target is FrameworkElement fe && fe.ActualWidth > 0 ? new Size(fe.ActualWidth, fe.ActualHeight) : new Size(w, h);
             var bmp = new RenderTargetBitmap(Math.Max(1, (int)(size.Width * dpi.DpiScaleX)), Math.Max(1, (int)(size.Height * dpi.DpiScaleY)),
                 dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);

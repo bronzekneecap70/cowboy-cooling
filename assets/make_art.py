@@ -38,6 +38,8 @@ PAL = {  # Desert Night
     "h": (150, 168, 192),   # horse shadow
     "W": (255, 255, 255),   # eye shine, frost
     "D": (126, 200, 236),   # sweat drop
+    "V": (108, 160, 92),    # cactus green
+    "v": (72, 118, 66),     # cactus shadow
     "P": (227, 150, 170),   # pink nose
 }
 
@@ -163,8 +165,9 @@ def deputy(state="ok", bounce=0, lasso=0):
     return c
 
 
-def filly(state="ok", tail=0):
-    """Chilly Filly, side view facing left. state: ok | hot (ears up, hoof stamp) | eat (head down) | nap. tail swings 0/1."""
+def filly(state="ok", tail=0, legs="stand"):
+    """Chilly Filly, side view facing left. state: ok | hot (ears up, hoof stamp) | eat (head down) | nap. tail swings 0/1.
+    legs: stand | run0 (legs stretched out) | run1 (legs gathered under her), for the gallop on the Watch strip."""
     c = Canvas(52, 42)
     if state == "eat":
         return filly_eat(tail)
@@ -198,15 +201,79 @@ def filly(state="ok", tail=0):
     c.r(22, 10, 30, 13, "M"); c.r(22, 13, 30, 13, "m"); c.r(22, 7, 23, 9, "M")  # saddle + horn
     c.r(25, 14, 26, 23, "m"); c.r(24, 23, 27, 24, "G")                         # stirrup
     # legs and hooves
-    front_lift = 2 if state == "hot" else 0
-    for x0, lift in ((15, front_lift), (19, 0), (32, 0), (36, 0)):
-        c.r(x0, 28, x0 + 2, 36 - lift, "H"); c.r(x0 + 2, 28, x0 + 2, 36 - lift, "h")
-        c.r(x0, 37 - lift, x0 + 2, 38 - lift, "k")
+    if legs == "stand":
+        front_lift = 2 if state == "hot" else 0
+        for x0, lift in ((15, front_lift), (19, 0), (32, 0), (36, 0)):
+            c.r(x0, 28, x0 + 2, 36 - lift, "H"); c.r(x0 + 2, 28, x0 + 2, 36 - lift, "h")
+            c.r(x0, 37 - lift, x0 + 2, 38 - lift, "k")
+    else:
+        # gallop: each leg leans by "slant" pixels from hip to hoof; "lift" folds it up
+        pose = {"run0": ((15, -4, 0), (19, -2, 1), (32, 3, 1), (36, 5, 0)),
+                "run1": ((15, 2, 3), (19, 3, 2), (32, -2, 2), (36, -1, 3))}[legs]
+        for x0, slant, lift in pose:
+            bottom = 36 - lift
+            for y in range(28, bottom + 1):
+                dx = round((y - 28) * slant / 8)
+                c.r(x0 + dx, y, x0 + 2 + dx, y, "H"); c.p(x0 + 2 + dx, y, "h")
+            dx = round((bottom - 28) * slant / 8)
+            c.r(x0 + dx, bottom + 1, x0 + 2 + dx, bottom + 2, "k")
     # flowing ice tail
     sw = tail
     for i, y in enumerate(range(15, 33)):
         x = 40 + min(i, 6) // 2 + (sw if i > 8 else 0)
         c.r(x, y, x + 2, y, "I"); c.p(x + 2, y, "i")
+    c.outline()
+    return c
+
+
+def ride(frame=0):
+    """Deputy Degrees riding Chilly Filly at a gallop (side view, facing left). frame 0/1 for the Watch strip."""
+    c = Canvas(52, 70)
+    bob = frame                                   # the horse and rider lift 1 pixel on the gathered step
+    horse = filly("ok", tail=frame, legs="run0" if frame == 0 else "run1")
+    for y, row in enumerate(horse.g):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                c.p(x, y + 28 - bob, ch)
+    rider = deputy("ok")
+    for y, row in enumerate(rider.g[:38]):        # hat to belt; he sits in the saddle
+        for x, ch in enumerate(row):
+            if ch != ".":
+                c.p(x + 8, y + 2 - bob, ch)
+    # one leg down the side of the horse, boot in the stirrup
+    c.r(24, 40 - bob, 27, 48 - bob, "J"); c.r(27, 40 - bob, 27, 48 - bob, "j")
+    c.r(23, 49 - bob, 28, 51 - bob, "M"); c.r(23, 51 - bob, 28, 51 - bob, "m"); c.p(29, 50 - bob, "G")
+    c.outline()
+    return c
+
+
+def tumbleweed(turn=0):
+    """A small tumbleweed, 14 x 14. turn 0..3 turns it by 90 degrees (exact pixels, no blur)."""
+    c = Canvas(14, 14)
+    ring = [(5, 0), (6, 0), (7, 0), (8, 0), (3, 1), (4, 1), (9, 1), (10, 1), (2, 2), (11, 2), (1, 3), (12, 3), (1, 4), (12, 4),
+            (0, 5), (13, 5), (0, 6), (13, 6), (0, 7), (13, 7), (0, 8), (13, 8), (1, 9), (12, 9), (1, 10), (12, 10),
+            (2, 11), (11, 11), (3, 12), (4, 12), (9, 12), (10, 12), (5, 13), (6, 13), (7, 13), (8, 13)]
+    twigs = [(3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8), (9, 9), (10, 10), (10, 3), (9, 4), (8, 5), (5, 8), (4, 9), (3, 10),
+             (6, 2), (6, 3), (7, 4), (2, 7), (3, 7), (4, 6), (11, 6), (10, 7), (9, 6), (7, 11), (7, 10), (6, 9)]
+    for x, y in ring:
+        c.p(x, y, "g" if (x + y) % 3 else "M")
+    for x, y in twigs:
+        c.p(x, y, "t" if (x * y) % 2 else "M")
+    for _ in range(turn % 4):                     # turn 90 degrees clockwise
+        c.g = [list(r) for r in zip(*c.g[::-1])]
+    return c
+
+
+def cactus():
+    """A saguaro cactus, 18 x 28."""
+    c = Canvas(18, 28)
+    c.r(7, 1, 10, 27, "V"); c.r(10, 1, 10, 27, "v"); c.r(8, 0, 9, 0, "V")
+    c.r(2, 9, 4, 16, "V"); c.r(2, 16, 6, 18, "V"); c.r(4, 18, 6, 18, "v"); c.r(2, 8, 3, 8, "V")
+    c.r(13, 5, 15, 13, "V"); c.r(11, 13, 15, 15, "V"); c.r(15, 6, 15, 15, "v"); c.r(14, 4, 15, 4, "V")
+    for y in range(3, 26, 4):
+        c.p(8, y, "v")                            # ribs
+    c.p(3, 11, "v"); c.p(14, 8, "v")
+    c.p(8, 0, "R"); c.p(9, 0, "R")               # small flower on top
     c.outline()
     return c
 
@@ -250,6 +317,10 @@ def preview():
         ("Filly HOT", filly("hot").image()),
         ("Filly eat", filly("eat").image()),
         ("Filly nap", filly("nap").image()),
+        ("Ride 0", ride(0).image()),
+        ("Ride 1", ride(1).image()),
+        ("Tumbleweed", tumbleweed(0).image()),
+        ("Cactus", cactus().image()),
     ]
     scale, pad = 6, 24
     wsum = sum(f.width * scale + pad for _, f in frames) + pad
@@ -281,6 +352,13 @@ FRAMES = {
     "filly_eat": lambda: filly("eat"),
     "filly_eat2": lambda: filly("eat", tail=1),
     "filly_nap": lambda: filly("nap"),
+    "ride0": lambda: ride(0),
+    "ride1": lambda: ride(1),
+    "tumble0": lambda: tumbleweed(0),
+    "tumble1": lambda: tumbleweed(1),
+    "tumble2": lambda: tumbleweed(2),
+    "tumble3": lambda: tumbleweed(3),
+    "cactus": lambda: cactus(),
 }
 
 

@@ -237,8 +237,15 @@ public partial class MainWindow : Window
 
     private void SetStatus(AlertLevel level, string text)
     {
-        StatusTag.Content = Views.LevelTag(level);
+        var brush = Views.LevelBrush(level);
+        StatusWord.Text = $"{Views.LevelIcon(level)} {AlertLevelText.Word(level)}";
+        StatusWord.Foreground = brush;
+        StatusCard.BorderBrush = brush;
         StatusText.Text = text;
+        // Hot and Danger pulse softly, so the user sees them from the corner of an eye.
+        StatusCard.BeginAnimation(OpacityProperty, level >= AlertLevel.Hot
+            ? new System.Windows.Media.Animation.DoubleAnimation(1, 0.6, TimeSpan.FromMilliseconds(700)) { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever }
+            : null);
     }
 
     // ---------- Rodeo mode ----------
@@ -355,7 +362,7 @@ public partial class MainWindow : Window
     private void UseTallLayout(bool tall)
     {
         // Tall: name block and Watch strip on the first line, the tabs under them.
-        FrameworkElement[] parts = { LogoBlock, SidebarFooter, NavScroll };
+        FrameworkElement[] parts = { LogoBlock, StatusCard, SidebarFooter, NavScroll };
         if (_sidebarMargins.Count == 0)
             foreach (var p in parts) _sidebarMargins[p] = p.Margin;
         SidebarDock.Children.Clear();
@@ -366,7 +373,7 @@ public partial class MainWindow : Window
             if (tall) { SidebarWrap.Children.Add(p); if (p == SidebarFooter) p.VerticalAlignment = VerticalAlignment.Bottom; }
             else
             {
-                DockPanel.SetDock(p, p == LogoBlock ? Dock.Top : p == SidebarFooter ? Dock.Bottom : Dock.Top);
+                DockPanel.SetDock(p, p == SidebarFooter ? Dock.Bottom : Dock.Top);
                 if (p != NavScroll) SidebarDock.Children.Add(p);
             }
         }
@@ -374,9 +381,10 @@ public partial class MainWindow : Window
         SidebarWrap.Visibility = tall ? Visibility.Visible : Visibility.Collapsed;
         SidebarDock.Visibility = tall ? Visibility.Collapsed : Visibility.Visible;
         Nav.Orientation = tall ? Orientation.Horizontal : Orientation.Vertical;
-        Nav.ItemWidth = tall ? double.NaN : 198;
+        Nav.ItemWidth = tall ? double.NaN : 232;
         NavScroll.VerticalScrollBarVisibility = tall ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
-        LogoBlock.Width = tall ? 230 : double.NaN;
+        LogoBlock.Width = tall ? 268 : double.NaN;
+        StatusCard.Width = tall ? 260 : double.NaN;
         VersionText.Visibility = tall ? Visibility.Collapsed : Visibility.Visible; // the top bar stays short
 
         Grid.SetRowSpan(SidebarBorder, tall ? 1 : 2);
@@ -413,7 +421,7 @@ public partial class MainWindow : Window
         foreach (var page in Pages.All)
         {
             if (page.Name == "Settings") continue; // opens from the gear button
-            var label = new TextBlock { Text = page.Name, FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+            var label = new TextBlock { Text = page.Name, FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
             var button = new RadioButton { Content = label, GroupName = "Nav", Style = (Style)FindResource("NavButton"), ToolTip = page.Tip };
             var p = page;
             button.Checked += (_, _) => ShowPage(p, sayHello: !first);
@@ -919,15 +927,23 @@ public partial class MainWindow : Window
     // ---------- Reports ----------
 
     /// <summary>The ⓘ on the CPU card: says why the temperature is missing and offers the one step that fixes it.</summary>
-    private void ExplainCpuTemp()
+    private async void ExplainCpuTemp()
     {
         if (!SensorService.HasPawnIo)
         {
             var go = MessageDialog.Choose(this, "No CPU temperature",
                 "I read the sensors with LibreHardwareMonitor. It reads the CPU through PawnIO, a free and signed driver. PawnIO is not installed on this PC.\n\n" +
-                "I never install drivers myself. Install PawnIO from its official page, then start me again with admin rights.",
-                "Open the PawnIO page", "Close");
-            if (go == 0) OpenLink("https://pawnio.eu/");
+                "Click Install PawnIO: I download the official setup (about 3 MB), check its signature and start it. Windows asks for admin rights, and you click through the PawnIO setup.",
+                "Install PawnIO", "Open the PawnIO page", "Close");
+            if (go == 1) OpenLink(PawnIoSetup.Page);
+            if (go != 0 || !Network.Check(this, "download the PawnIO setup")) return;
+            Corner.Say("Fetching PawnIO for you, partner. Hold your horses.");
+            var problem = await PawnIoSetup.RunAsync();
+            if (problem is null)
+                MessageDialog.Show(this, "PawnIO setup started",
+                    "The PawnIO setup is open. Finish it, then click ⓘ on the CPU card again. I restart with admin rights and read the CPU temperature.");
+            else
+                MessageDialog.Show(this, "PawnIO was not installed", problem + "\n\nYou can also get it from the PawnIO page: " + PawnIoSetup.Page);
             return;
         }
         if (MessageDialog.Ask(this, "No CPU temperature",

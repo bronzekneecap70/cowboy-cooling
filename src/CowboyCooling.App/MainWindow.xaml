@@ -7,7 +7,7 @@
         WindowStartupLocation="Manual" UseLayoutRounding="True">
     <Grid x:Name="RootGrid" SizeChanged="Root_SizeChanged" Background="{DynamicResource BgBrush}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="268"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -20,23 +20,23 @@
                 BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
             <Grid>
                 <WrapPanel x:Name="SidebarWrap" Margin="16,14,16,8" Visibility="Collapsed"/>
-                <DockPanel x:Name="SidebarDock" Margin="16,22,16,14" LastChildFill="True">
+                <DockPanel x:Name="SidebarDock" Margin="18,24,18,16" LastChildFill="True">
                     <StackPanel x:Name="LogoBlock" DockPanel.Dock="Top">
-                        <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="22" TextWrapping="Wrap"/>
-                        <TextBlock Text="Keep it cool, partner." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="27" TextWrapping="Wrap"/>
+                        <TextBlock Text="Keep it cool, partner." Foreground="{DynamicResource MutedBrush}" FontSize="14" Margin="0,4,0,0" TextWrapping="Wrap"/>
                         <!-- Network switch (every new copy starts Offline) and the Settings gear next to it: the same in every Pixel Posse app. -->
                         <WrapPanel Margin="0,12,0,0">
-                        <Button x:Name="NetButton" Click="OnNetwork" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Padding="10,4" FontSize="12">
+                        <Button x:Name="NetButton" Click="OnNetwork" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Padding="12,6" FontSize="14">
                             <StackPanel Orientation="Horizontal">
-                                <Ellipse x:Name="NetDot" Width="9" Height="9" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <Ellipse x:Name="NetDot" Width="10" Height="10" Margin="0,0,7,0" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="NetText" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="GearButton" Click="OnSettings" Style="{StaticResource GhostButton}" Padding="7,4"
+                        <Button x:Name="GearButton" Click="OnSettings" Style="{StaticResource GhostButton}" Padding="8,6"
                                 AutomationProperties.Name="Settings"
                                 ToolTip="Settings (the General Store): warning lines, display, mascot and sounds, Rodeo mode, About, and Report a bug or Request a feature.">
                             <!-- Pixel gear: 8 square teeth and a square hole. -->
-                            <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource SandBrush}" SnapsToDevicePixels="True">
+                            <Path Width="20" Height="20" Stretch="Uniform" Fill="{DynamicResource SandBrush}" SnapsToDevicePixels="True">
                                 <Path.Data>
                                     <CombinedGeometry GeometryCombineMode="Exclude">
                                         <CombinedGeometry.Geometry1>
@@ -62,12 +62,22 @@
                         </Button>
                         </WrapPanel>
                     </StackPanel>
+                    <!-- Temperature status: the worst level of the main parts, large and in the level color. -->
+                    <Border x:Name="StatusCard" DockPanel.Dock="Top" Margin="0,18,0,0" CornerRadius="6" BorderThickness="2" Padding="14,10,14,12"
+                            Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource OkBrush}"
+                            ToolTip="The worst level of your main parts right now. OK, Warm, Hot or Danger: each part has its own warning lines (Settings > Warning lines).">
+                        <StackPanel>
+                            <TextBlock Text="Temperature status" Foreground="{DynamicResource MutedBrush}" FontSize="13" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="StatusWord" Style="{StaticResource TitleText}" FontSize="26" Margin="0,2,0,2" Foreground="{DynamicResource OkBrush}" Text="..."/>
+                            <TextBlock x:Name="StatusText" Foreground="{DynamicResource TextBrush}" FontSize="14" TextWrapping="Wrap" Text="Starting the sensors..."/>
+                        </StackPanel>
+                    </Border>
                     <StackPanel x:Name="SidebarFooter" DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                        <Button Content="Watch strip" Click="OnStrip" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="10,5" FontSize="12"
+                        <Button Content="Watch strip" Click="OnStrip" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="12,6" FontSize="14"
                                 ToolTip="Opens or closes a small window, always on top, with only the live temperatures. Good for a second or vertical monitor while you play."/>
-                        <TextBlock x:Name="VersionText" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="VersionText" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,22,0,0">
+                    <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,18,0,0">
                         <WrapPanel x:Name="Nav" Orientation="Vertical"/>
                     </ScrollViewer>
                 </DockPanel>
@@ -129,13 +139,6 @@
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <TabControl x:Name="SubTabs"/>
                 </ScrollViewer>
-            <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,10,0,0" Padding="12,8">
-                <WrapPanel>
-                    <TextBlock Text="Town status: " Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
-                    <ContentControl x:Name="StatusTag" Margin="4,0,8,0" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="StatusText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Text="Starting the sensors..."/>
-                </WrapPanel>
-            </Border>
             </Grid>
 
             <c:DeputyCorner x:Name="Corner" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,14,10"/>
