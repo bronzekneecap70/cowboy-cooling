@@ -44,9 +44,9 @@ public static class Views
     public static Border LevelTag(AlertLevel l) =>
         Tag($"{LevelIcon(l)} {AlertLevelText.Word(l)}", LevelBrush(l), Res("OnAccentBrush"), AlertLevelText.Explain(l));
 
-    public static Border SourceTag(LimitSource s) =>
+    public static Border SourceTag(LimitSource s, string? tip = null) =>
         Tag(LimitSourceText.Tag(s), s == LimitSource.GeneralEstimate ? Res("InputBrush") : Res("HoverBrush"),
-            s == LimitSource.GeneralEstimate ? Res("SandBrush") : Res("AccentBrush"), LimitSourceText.Explain(s));
+            s == LimitSource.GeneralEstimate ? Res("SandBrush") : Res("AccentBrush"), tip ?? LimitSourceText.Explain(s));
 
     public static Border Card(UIElement child, double width = double.NaN) => new()
     {

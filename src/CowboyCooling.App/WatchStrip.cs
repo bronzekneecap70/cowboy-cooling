@@ -175,32 +175,65 @@ public sealed class WatchStrip : Window
         _rider.Frame = (int)(t * 6) % 2 == 0 ? "ride0" : "ride1";
     }
 
-    public void Show(IReadOnlyList<(string Name, double TempC, AlertLevel Level)> parts, TempUnit unit)
+    private IReadOnlyList<StripGroup> _groups = Array.Empty<StripGroup>();
+    private TempUnit _unit;
+
+    public void Show(IReadOnlyList<StripGroup> groups, TempUnit unit)
     {
-        Blink(parts.Count == 0 ? AlertLevel.Ok : parts.Max(p => p.Level));
+        _groups = groups; _unit = unit;
+        Blink(groups.SelectMany(g => g.More.Append(g.Head)).Select(i => i.Level).DefaultIfEmpty(AlertLevel.Ok).Max());
+        Render();
+    }
+
+    /// <summary>One tile per group; an open group's other parts follow right after it.</summary>
+    private void Render()
+    {
         _tiles.Children.Clear();
-        if (parts.Count == 0) { _tiles.Children.Add(Views.Text("No temperatures yet.", 13, "MutedBrush")); return; }
-        foreach (var (name, t, level) in parts)
+        if (_groups.Count == 0) { _tiles.Children.Add(Views.Text("No temperatures yet.", 13, "MutedBrush")); return; }
+        foreach (var group in _groups)
         {
-            var brush = Views.LevelBrush(level);
-            var stack = new StackPanel();
-            stack.Children.Add(Views.Text(name, 11, "MutedBrush"));
-            var value = Views.Text($"{Views.LevelIcon(level)} {Temperature.Format(t, unit)}", 20, "TextBrush", true);
-            value.Foreground = brush;
-            stack.Children.Add(value);
-            _tiles.Children.Add(new Border
-            {
-                Child = stack,
-                Background = Views.Res("CardBrush"),
-                BorderBrush = brush,
-                BorderThickness = new Thickness(0, 0, 0, 3),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(10, 5, 12, 5),
-                Margin = new Thickness(0, 0, 8, 8),
-                MinWidth = 96,
-                ToolTip = $"{name}: {AlertLevelText.Word(level)}. {AlertLevelText.Explain(level)}",
-            });
+            var open = _settings.OpenStripGroups.Contains(group.Id);
+            _tiles.Children.Add(Tile(group.Head, group.StatusOnly, group.More.Count > 0 ? (open ? "▾" : "▸") : null, group.Id));
+            if (open)
+                foreach (var item in group.More) _tiles.Children.Add(Tile(item, false, null, null, inner: true));
         }
+    }
+
+    private Border Tile(StripItem item, bool statusOnly, string? arrow, string? groupId, bool inner = false)
+    {
+        var brush = Views.LevelBrush(item.Level);
+        var stack = new StackPanel();
+        stack.Children.Add(Views.Text(arrow is null ? item.Name : $"{item.Name}  {arrow}", 11, "MutedBrush"));
+        var shown = statusOnly ? $"{Views.LevelIcon(item.Level)} {AlertLevelText.Word(item.Level)}"
+            : item.TempC is { } t ? $"{Views.LevelIcon(item.Level)} {Temperature.Format(t, _unit)}" : "–";
+        var value = Views.Text(shown, inner ? 17 : 20, "TextBrush", true);
+        value.Foreground = item.TempC is null && !statusOnly ? Views.Res("MutedBrush") : brush;
+        stack.Children.Add(value);
+        var tile = new Border
+        {
+            Child = stack,
+            Background = Views.Res(inner ? "InputBrush" : "CardBrush"),
+            BorderBrush = brush,
+            BorderThickness = new Thickness(0, 0, 0, 3),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(10, 5, 12, 5),
+            Margin = new Thickness(0, 0, 8, 8),
+            MinWidth = 96,
+            ToolTip = statusOnly ? $"Storage: {AlertLevelText.Word(item.Level)}. Click to show every drive."
+                : $"{item.Name}: {AlertLevelText.Word(item.Level)}. {AlertLevelText.Explain(item.Level)}" + (arrow is null ? "" : " Click to show or hide the other parts."),
+        };
+        if (groupId is not null && arrow is not null)
+        {
+            tile.Cursor = Cursors.Hand;
+            tile.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true; // a click, not a drag of the strip
+                if (!_settings.OpenStripGroups.Remove(groupId)) _settings.OpenStripGroups.Add(groupId);
+                _settings.Save();
+                Render();
+            };
+        }
+        return tile;
     }
 
     /// <summary>The live dot lights up in the level color and fades, once per new reading.</summary>
@@ -211,3 +244,8 @@ public sealed class WatchStrip : Window
     }
 }
 
+/// <summary>One value on the Watch strip. TempC is null when the part reports none.</summary>
+public sealed record StripItem(string Name, double? TempC, AlertLevel Level);
+
+/// <summary>A group on the Watch strip (CPU, Graphics Card, Storage). StatusOnly: the head shows the level, not a temperature.</summary>
+public sealed record StripGroup(string Id, StripItem Head, IReadOnlyList<StripItem> More, bool StatusOnly);

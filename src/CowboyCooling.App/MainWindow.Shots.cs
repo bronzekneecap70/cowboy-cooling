@@ -44,12 +44,29 @@ public partial class MainWindow
                 Save(Path.Combine(folder, $"{name}-{page.ToLowerInvariant()}.png"), this);
             }
         }
-        // The Watch strip as well (opened only for the picture if it was closed).
+        // The Dashboard with every group open (windowed), then the Watch strip closed and open.
+        var openDash = _settings.OpenGroups.ToList();
+        var openStrip = _settings.OpenStripGroups.ToList();
+        var all = Groups().Where(g => g.More.Count > 0).Select(g => g.Id).ToList();
+        sizes[0].Apply();
+        _settings.OpenGroups = all.ToList();
+        if (Nav.Children.OfType<RadioButton>().FirstOrDefault() is { } dash) { dash.IsChecked = false; dash.IsChecked = true; }
+        await Task.Delay(1200);
+        Save(Path.Combine(folder, "1-windowed-dashboard-open.png"), this);
+
         var hadStrip = _strip is not null;
+        _settings.OpenStripGroups = new List<string>();
         ToggleStrip(true);
         await Task.Delay(1500);
         if (_strip is { } strip) Save(Path.Combine(folder, "4-watch-strip.png"), strip);
+        _settings.OpenStripGroups = all.ToList();
+        Evaluate();
+        await Task.Delay(1200);
+        if (_strip is { } strip2) Save(Path.Combine(folder, "4-watch-strip-open.png"), strip2);
+        _settings.OpenGroups = openDash;
+        _settings.OpenStripGroups = openStrip;
         if (!hadStrip) ToggleStrip(false);
+        _settings.Save();
         Log.Info("Layout shots saved");
         Close();
     }

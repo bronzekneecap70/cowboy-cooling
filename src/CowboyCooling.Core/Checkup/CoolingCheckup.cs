@@ -52,10 +52,10 @@ public static class CoolingCheckup
             if (!gpuFan && !anyWarm) continue;
             found.Add(new Finding(FindingLevel.Check, $"Fan stopped: {fan.Name}",
                 gpuFan
-                    ? "A graphics card fan shows 0 RPM while the card is warm."
+                    ? "A Graphics Card fan shows 0 RPM while the card is warm."
                     : "This fan shows 0 RPM while a part is warm. It may be stopped, unplugged, or the header may report no fan.",
                 gpuFan
-                    ? new[] { "Look at the graphics card while a game runs: the fans must turn.", "If they do not turn, contact the card maker (warranty)." }
+                    ? new[] { "Look at the Graphics Card while a game runs: the fans must turn.", "If they do not turn, contact the card maker (warranty)." }
                     : new[]
                     {
                         "Shut down the PC and look at this fan. Make sure that the cable is connected to the motherboard.",
@@ -97,7 +97,7 @@ public static class CoolingCheckup
             foreach (var hs in readings.Where(r => r.Part == PartType.Gpu && r.Type == ValueType.Temperature && r.Value is not null
                                                    && r.Name.Contains("Hot Spot", StringComparison.OrdinalIgnoreCase)))
                 if (hs.Value!.Value - core >= HotSpotGap)
-                    found.Add(new Finding(FindingLevel.Check, "Graphics card hot spot is much hotter than the core",
+                    found.Add(new Finding(FindingLevel.Check, "Graphics Card hot spot is much hotter than the core",
                         $"The hot spot is {F(hs.Value!.Value)} and the core is {F(core)}. A gap of {HotSpotGap:0} °C ({HotSpotGap * 9 / 5:0} °F) or more can mean that the cooler does not touch the chip well.",
                         new[]
                         {
@@ -111,7 +111,7 @@ public static class CoolingCheckup
             found.Add(new Finding(FindingLevel.Check, $"Drive is warm: {p.Part.PartName}",
                 $"It is at {F(p.Part.TempC ?? 0)}. Warm drives can slow down to protect themselves.",
                 p.Part.Kind == "nvme"
-                    ? new[] { "Use the M.2 heatsink of the motherboard, if it has one. Remove the plastic film from the thermal pad.", "Make sure that air from a case fan moves over the drive area.", "Keep the drive away from the hot air of the graphics card, if the board has another M.2 slot." }
+                    ? new[] { "Use the M.2 heatsink of the motherboard, if it has one. Remove the plastic film from the thermal pad.", "Make sure that air from a case fan moves over the drive area.", "Keep the drive away from the hot air of the Graphics Card, if the board has another M.2 slot." }
                     : new[] { "Make sure that the drive cage has a fan in front of it.", "Leave space between drives." }));
 
         if (found.Count == 0)
@@ -124,7 +124,7 @@ public static class CoolingCheckup
     private static string Name(MainPart p) => p.Kind switch
     {
         "cpu" => "CPU",
-        "gpu" => "Graphics card",
+        "gpu" => "Graphics Card",
         _ => p.PartName,
     };
 }

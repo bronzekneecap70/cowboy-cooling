@@ -18,7 +18,7 @@ public static class Pages
         new Page("My parts", "The Stable", "Your parts list: name, model, speed and size.", new[]
         {
             new SubPage("CPU", "Name, cores and threads, base and boost speed, socket, and the CPU's own temperature limit."),
-            new SubPage("Graphics card", "Name, video memory, driver version, and clock speeds."),
+            new SubPage("Graphics Card", "Name, video memory, driver version, and clock speeds."),
             new SubPage("RAM", "Total size, speed, number of sticks, and the slots they use."),
             new SubPage("Motherboard", "Maker, model, chipset and BIOS version (read only)."),
             new SubPage("Drives", "Each drive: name, type (NVMe, SATA SSD, hard disk), size and free space."),
@@ -29,7 +29,7 @@ public static class Pages
             new SubPage("All", "Every sensor in one list, grouped by part."),
             new SubPage("Temps", "Only temperatures, with now, lowest and highest since start."),
             new SubPage("Fans", "Fan speeds in RPM."),
-            new SubPage("Clocks", "CPU and graphics card clock speeds."),
+            new SubPage("Clocks", "CPU and Graphics Card clock speeds."),
             new SubPage("Load and power", "Load % and power use in watts for each part that reports it."),
         }),
         new Page("Alerts", "Wanted Posters", "Hot and Danger events, shown as wanted posters.", new[]

@@ -188,7 +188,9 @@ public partial class MainWindow : Window
         RenderSelected(fromTick: true);
         DriveFans();
         WatchStress();
-        _strip?.Show(main.Where(m => m.Part.TempC is not null).Select(m => (Label(m.Part), m.Part.TempC!.Value, m.Level)).ToList(), _settings.Unit);
+        _strip?.Show(Groups().Select(g => new StripGroup(g.Id,
+            g.Head is { } h ? new StripItem(Label(h.Part), h.Part.TempC, h.Level) : new StripItem(g.Title, null, g.Level),
+            g.More.Select(e => new StripItem(Label(e.Part), e.Part.TempC, e.Level)).ToList(), g.Head is null)).ToList(), _settings.Unit);
     }
 
     /// <summary>Holiday costume and background on or off (from the PC clock).</summary>
@@ -224,15 +226,20 @@ public partial class MainWindow : Window
     private bool _closing;
     private void OnStrip(object sender, RoutedEventArgs e) { ToggleStrip(_strip is null); RenderSelected(); }
 
-    /// <summary>The label inside a sentence: "your graphics card", but "your C: drive" keeps its capital letter.</summary>
-    private static string LowerLabel(MainPart p) => p.Kind is "nvme" or "hdd" && DriveLetters.ForPart(p.PartId) is not null ? Label(p) : Label(p).ToLowerInvariant();
+    /// <summary>The label inside a sentence: "your Graphics Card", but "your C: drive" keeps its capital letter.</summary>
+    private static string LowerLabel(MainPart p) => InSentence(Label(p));
+
+    /// <summary>A part name inside a sentence: "your CPU", "your Graphics Card", "your C: drive", but "your graphics in the CPU".</summary>
+    private static string InSentence(string label) =>
+        label.StartsWith("Graphics Card") || label.StartsWith("CPU") || label.Length > 1 && label[1] == ':' ? label
+        : char.ToLowerInvariant(label[0]) + label[1..];
 
     private static string Label(MainPart p) => p.Kind switch
     {
         "cpu" => "CPU",
-        "gpu" => MainParts.IsBuiltInGraphics(p.PartName) ? "Graphics in the CPU" : "Graphics card",
-        "gpuHotSpot" => "Graphics card hot spot",
-        "gpuMemory" => "Graphics card memory",
+        "gpu" => MainParts.IsBuiltInGraphics(p.PartName) ? "Graphics in the CPU" : "Graphics Card",
+        "gpuHotSpot" => "Graphics Card hot spot",
+        "gpuMemory" => "Graphics Card memory",
         "nvme" or "hdd" => DriveLetters.ForPart(p.PartId) is { } letters ? letters + " drive" : p.Kind == "nvme" ? "SSD" : "Hard disk",
         _ => p.PartName,
     };
@@ -274,7 +281,7 @@ public partial class MainWindow : Window
         _rodeos.Insert(0, report);
         LocalStore.SaveRodeos(_rodeos);
         var hottest = report.Parts.OrderByDescending(p => p.MaxC).First();
-        Corner.Say($"Good ride, partner. The hottest part was the {hottest.Label.ToLowerInvariant()} at {Temperature.Format(hottest.MaxC, _settings.Unit)}.");
+        Corner.Say($"Good ride, partner. The hottest part was the {InSentence(hottest.Label)} at {Temperature.Format(hottest.MaxC, _settings.Unit)}.");
         RenderSelected();
     }
 
@@ -487,64 +494,12 @@ public partial class MainWindow : Window
 
     private UIElement Waiting() => Views.Note(_started ? "No values here. Your PC may not report this, or I may need admin rights (Settings > About)." : "Starting the sensors...");
 
-    private UIElement Overview()
-    {
-        if (_main.Count == 0) return Waiting();
-        var tall = IsTall;
-        Panel wrap = tall ? new StackPanel() : new WrapPanel();
-        foreach (var (p, lines, level, key) in _main)
-        {
-            var body = new StackPanel();
-            body.Children.Add(Views.Text(Label(p), 16, "SandBrush", true));
-            body.Children.Add(Views.Text(p.PartName, 12, "MutedBrush"));
-            if (p.TempC is { } t)
-            {
-                body.Children.Add(Views.Text(Temperature.Format(t, _settings.Unit), 36, "TextBrush", true));
-                var tags = new WrapPanel();
-                tags.Children.Add(Views.LevelTag(level));
-                tags.Children.Add(Views.SourceTag(lines.Source));
-                if (p.LoadPercent is { } load)
-                    tags.Children.Add(Views.Tag($"Load {load:0} %", Views.Res("InputBrush"), Views.Res("TextBrush"), "How busy the part is now. A hot part at high load is often normal; a hot part at low load is a warning sign."));
-                body.Children.Add(tags);
-                if (_history.TryGetValue(key, out var h)) body.Children.Add(Views.Spark(h, Views.LevelBrush(level)));
-                body.Children.Add(Views.Text($"Warm {Temperature.Format(lines.Lines.Warm, _settings.Unit)} · Hot {Temperature.Format(lines.Lines.Hot, _settings.Unit)} · Danger {Temperature.Format(lines.Lines.Danger, _settings.Unit)}", 11, "MutedBrush"));
-            }
-            else
-            {
-                body.Children.Add(Views.Text("–", 36, "MutedBrush", true));
-                if (p.Kind == "cpu" && (!SensorService.HasPawnIo || !SensorService.IsAdmin))
-                {
-                    var line = new DockPanel();
-                    var info = Views.InfoButton("Why is there no CPU temperature? Click for the fix.");
-                    info.Click += (_, _) => ExplainCpuTemp();
-                    DockPanel.SetDock(info, Dock.Right);
-                    line.Children.Add(info);
-                    line.Children.Add(Views.Text("No CPU temperature yet. Click ⓘ for the fix.", 12, "MutedBrush"));
-                    body.Children.Add(line);
-                }
-                else body.Children.Add(Views.Text(p.Kind == "cpu"
-                    ? "Your CPU does not report a temperature to me. Open the log (gear > Report and request) and send it with a bug report."
-                    : "This part does not report a temperature.", 12, "MutedBrush"));
-            }
-            wrap.Children.Add(Views.Card(body, tall ? double.NaN : 258));
-        }
-        if (_main.Any(m => m.Lines.Source == LimitSource.GeneralEstimate))
-        {
-            var panel = new StackPanel();
-            panel.Children.Add(wrap);
-            panel.Children.Add(Views.Note("Some lines are a general estimate. Go Online for the exact limit of your part.",
-                "A general estimate is a safe line for that type of part. Online, I download one parts list and look up your parts on this PC. I never send your hardware names."));
-            return panel;
-        }
-        return wrap;
-    }
-
     private UIElement MyParts(string sub)
     {
         var type = sub switch
         {
             "CPU" => PartType.Cpu,
-            "Graphics card" => PartType.Gpu,
+            "Graphics Card" => PartType.Gpu,
             "RAM" => PartType.Memory,
             "Motherboard" => PartType.Motherboard,
             "Drives" => PartType.Storage,
@@ -560,7 +515,7 @@ public partial class MainWindow : Window
             return panel;
         }
         if (type == PartType.Gpu) panel.Children.Add(StressCard());
-        foreach (var part in _readings.Where(r => r.Part == type).GroupBy(r => r.PartId))
+        foreach (var part in _readings.Where(r => r.Part == type).GroupBy(r => r.PartId).OrderBy(g => type == PartType.Storage ? DriveLetters.ForPart(g.Key) ?? "~" : "", StringComparer.OrdinalIgnoreCase))
         {
             var body = new StackPanel();
             var title = type == PartType.Storage && DriveLetters.ForPart(part.Key) is { } letters ? $"{letters} drive · {part.First().PartName}" : part.First().PartName;
@@ -715,7 +670,7 @@ public partial class MainWindow : Window
     private UIElement DriveHealth(string sub)
     {
         var panel = new StackPanel();
-        foreach (var drive in _readings.Where(r => r.Part == PartType.Storage).GroupBy(r => r.PartId))
+        foreach (var drive in _readings.Where(r => r.Part == PartType.Storage).GroupBy(r => r.PartId).OrderBy(g => DriveLetters.ForPart(g.Key) ?? "~", StringComparer.OrdinalIgnoreCase))
         {
             var list = drive.ToList();
             double? Value(string name) => list.FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Value;
@@ -923,7 +878,7 @@ public partial class MainWindow : Window
         }
         var logs = LogButton(); logs.Margin = new Thickness(0, 10, 0, 0);
         body.Children.Add(logs);
-        body.Children.Add(Views.Text("\nLicenses: Rye font by Sorkin Type and Zilla Slab font by Mozilla (SIL Open Font License 1.1). LibreHardwareMonitor (Mozilla Public License 2.0). Vortice.Windows for the graphics card stress test (MIT License).", 12, "MutedBrush"));
+        body.Children.Add(Views.Text("\nLicenses: Rye font by Sorkin Type and Zilla Slab font by Mozilla (SIL Open Font License 1.1). LibreHardwareMonitor (Mozilla Public License 2.0). Vortice.Windows for the Graphics Card stress test (MIT License).", 12, "MutedBrush"));
         return Views.Card(body);
     }
 

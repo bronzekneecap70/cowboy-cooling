@@ -75,7 +75,7 @@ public partial class MainWindow
         }
         var lines = new List<string> { $"I want to set these fans to the \"{name}\" fan curve:", "" };
         foreach (var f in ok)
-            lines.Add($"• {f.Name} ({PartLabel(f)}): now {(f.Percent is { } p ? $"{p:0} %" : "unknown")}. It will follow the {(f.Part == PartType.Gpu ? "graphics card" : "hottest part (CPU or graphics card)")}.");
+            lines.Add($"• {f.Name} ({PartLabel(f)}): now {(f.Percent is { } p ? $"{p:0} %" : "unknown")}. It will follow the {(f.Part == PartType.Gpu ? "Graphics Card" : "hottest part (CPU or Graphics Card)")}.");
         lines.Add("");
         lines.Add("Curve: " + string.Join(", ", curve.Points.Select(pt => $"{Temperature.Format(pt.TempC, _settings.Unit)} → {pt.Percent:0} %")) + ".");
         lines.Add("");
@@ -98,7 +98,7 @@ public partial class MainWindow
 
     private static string PartLabel(FanInfo f) => f.Part switch
     {
-        PartType.Gpu => "graphics card",
+        PartType.Gpu => "Graphics Card",
         PartType.Motherboard => "motherboard",
         _ => f.PartName,
     };
@@ -111,7 +111,7 @@ public partial class MainWindow
         var fans = _sensors.Fans();
         body.Children.Add(Views.Text(_fanPlan is { } plan
             ? $"Cowboy Cooling sets the fans now: \"{plan.Name}\" curve. When you close the program, the fans go back to the BIOS."
-            : "Your BIOS (or the graphics card) sets the fans now. I can suggest a fan curve and set it after you agree.", 13, "MutedBrush"));
+            : "Your BIOS (or the Graphics Card) sets the fans now. I can suggest a fan curve and set it after you agree.", 13, "MutedBrush"));
         foreach (var f in fans)
         {
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };

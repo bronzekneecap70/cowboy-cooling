@@ -23,7 +23,7 @@ public static class DeputyQuotes
         "High noon? More like high cool.",
         "Dust is the real outlaw around here.",
         "Thermal paste: finest grub in the West.",
-        "That graphics card is one cool customer.",
+        "That Graphics Card is one cool customer.",
         "I never sweat the small stuff. Only the CPU.",
         "Yee-haw. Zero throttle.",
         "Saddle up, the sensors are ready.",

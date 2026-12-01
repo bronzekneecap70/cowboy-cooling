@@ -26,7 +26,7 @@ public partial class MainWindow
     private (StressStop Stop, double MaxC, double AvgC, double? FanMax, TimeSpan Time, string Card)? _stressResult;
 
     private const string StressWarning =
-        "This is a stress test. It puts your graphics card under full load on purpose for 3 minutes.\n\n"
+        "This is a stress test. It puts your Graphics Card under full load on purpose for 3 minutes.\n\n"
         + "A stress test can cause crashes or shutdowns, and in rare cases it can damage parts. You run it at your own risk. "
         + "Cowboy Cooling and its makers are not responsible for any damage or data loss.\n\n"
         + "Before you start:\n• Save your work.\n• Close games and other programs.\n• Stay at the PC.\n\n"
@@ -58,7 +58,7 @@ public partial class MainWindow
             body.Children.Add(stop);
             return Views.Card(body);
         }
-        body.Children.Add(Views.Text("Puts your graphics card under full load for 3 minutes and shows how well its cooling holds up. It changes no settings. It only makes the card work hard.", 13, "MutedBrush"));
+        body.Children.Add(Views.Text("Puts your Graphics Card under full load for 3 minutes and shows how well its cooling holds up. It changes no settings. It only makes the card work hard.", 13, "MutedBrush"));
         if (_stressResult is { } r)
         {
             body.Children.Add(Views.Text($"Last test ({r.Card}): highest {Temperature.Format(r.MaxC, _settings.Unit)}, average {Temperature.Format(r.AvgC, _settings.Unit)}"
@@ -76,12 +76,12 @@ public partial class MainWindow
     {
         if (StressGpu() is not { } g || g.Part.TempC is null)
         {
-            MessageDialog.Show(this, "No temperature", "I cannot read the graphics card temperature, so I cannot run the test. I never run a test blind.");
+            MessageDialog.Show(this, "No temperature", "I cannot read the Graphics Card temperature, so I cannot run the test. I never run a test blind.");
             return;
         }
         if (g.Part.TempC >= g.Lines.Warm)
         {
-            MessageDialog.Show(this, "Too warm to start", $"Your graphics card is already at {Temperature.Format(g.Part.TempC.Value, _settings.Unit)}. Let it cool down under {Temperature.Format(g.Lines.Warm, _settings.Unit)} first.");
+            MessageDialog.Show(this, "Too warm to start", $"Your Graphics Card is already at {Temperature.Format(g.Part.TempC.Value, _settings.Unit)}. Let it cool down under {Temperature.Format(g.Lines.Warm, _settings.Unit)} first.");
             return;
         }
         if (!MessageDialog.AskWithCheck(this, "Stress test: read this first", StressWarning,
@@ -127,7 +127,7 @@ public partial class MainWindow
     private void EndStress(StressStop stop)
     {
         if (_stress is null) return;
-        var card = _stress.CardName ?? "graphics card";
+        var card = _stress.CardName ?? "Graphics Card";
         var failed = _stress.Failed;
         _stress.Dispose();
         _stress = null;
@@ -145,7 +145,7 @@ public partial class MainWindow
             StressRules.Explain(stop) + (failed is not null ? $" ({failed})" : "") + "\n\n"
             + (_stressCount > 0 ? $"Highest: {Temperature.Format(max, _settings.Unit)}\nAverage: {Temperature.Format(avg, _settings.Unit)}\n" : "")
             + (_stressFanMax is { } f ? $"Fan up to: {f:0} RPM\n" : "") + $"Time: {time:m\\:ss}\n\n" + verdict
-            + "\n\nThe load is off. Your graphics card is back to normal.");
+            + "\n\nThe load is off. Your Graphics Card is back to normal.");
         RenderSelected();
     }
 }

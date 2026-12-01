@@ -33,21 +33,21 @@ public static class StressRules
     public static string Explain(StressStop stop) => stop switch
     {
         StressStop.Done => "The test ran the full 3 minutes.",
-        StressStop.Hot => "The graphics card reached its Hot line, so I stopped the test at once.",
-        StressStop.Danger => "The graphics card reached its Danger line, so I stopped the test at once.",
-        StressStop.FanStopped => "A graphics card fan stopped while the card was warm, so I stopped the test at once.",
-        StressStop.NoTemperature => "I could not read the graphics card temperature, so I stopped the test. I never run a test blind.",
+        StressStop.Hot => "The Graphics Card reached its Hot line, so I stopped the test at once.",
+        StressStop.Danger => "The Graphics Card reached its Danger line, so I stopped the test at once.",
+        StressStop.FanStopped => "A Graphics Card fan stopped while the card was warm, so I stopped the test at once.",
+        StressStop.NoTemperature => "I could not read the Graphics Card temperature, so I stopped the test. I never run a test blind.",
         StressStop.User => "You stopped the test.",
-        StressStop.Error => "The test could not run on this graphics card.",
+        StressStop.Error => "The test could not run on this Graphics Card.",
         _ => "",
     };
 
     /// <summary>The verdict for the result card.</summary>
     public static string Verdict(StressStop stop, double maxC, double warmLineC) => stop switch
     {
-        StressStop.Done when maxC < warmLineC => "Cool as a cactus. Your graphics card cooling handles full load well.",
-        StressStop.Done => "Your graphics card got warm, but stayed under its Hot line. The cooling is OK. Fix my cooling has tips to do better.",
-        StressStop.Hot or StressStop.Danger or StressStop.FanStopped => "Your graphics card cooling needs work. Open Alerts > Fix my cooling for the steps.",
+        StressStop.Done when maxC < warmLineC => "Cool as a cactus. Your Graphics Card cooling handles full load well.",
+        StressStop.Done => "Your Graphics Card got warm, but stayed under its Hot line. The cooling is OK. Fix my cooling has tips to do better.",
+        StressStop.Hot or StressStop.Danger or StressStop.FanStopped => "Your Graphics Card cooling needs work. Open Alerts > Fix my cooling for the steps.",
         _ => "No verdict: the test did not run long enough.",
     };
 }

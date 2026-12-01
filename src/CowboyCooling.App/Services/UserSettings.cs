@@ -20,6 +20,9 @@ public sealed class UserSettings
     public bool WatchStrip { get; set; }
     public double WatchLeft { get; set; } = double.NaN;
     public double WatchTop { get; set; } = double.NaN;
+    /// <summary>Part groups (CPU, Graphics Card, Storage) that the user opened on the Dashboard and on the Watch strip.</summary>
+    public List<string> OpenGroups { get; set; } = new();
+    public List<string> OpenStripGroups { get; set; } = new();
 
     /// <summary>Warning lines that the user set, per sensor kind ("cpu", "gpu", ...).</summary>
     public Dictionary<string, CowboyCooling.Core.Alerts.ThresholdSet> UserLines { get; set; } = new();

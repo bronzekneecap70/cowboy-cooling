@@ -48,7 +48,7 @@ void main(uint3 id : SV_DispatchThreadID)
         var ready = new TaskCompletionSource<string?>();
         var token = _cts.Token;
         _task = Task.Factory.StartNew(() => Run(token, ready), TaskCreationOptions.LongRunning);
-        return ready.Task.Wait(TimeSpan.FromSeconds(15)) ? ready.Task.Result : "The graphics card did not answer.";
+        return ready.Task.Wait(TimeSpan.FromSeconds(15)) ? ready.Task.Result : "The Graphics Card did not answer.";
     }
 
     public void Stop()
@@ -72,7 +72,7 @@ void main(uint3 id : SV_DispatchThreadID)
                 best?.Dispose();
                 best = adapter;
             }
-            if (best is null) { ready.TrySetResult("No graphics card found."); return; }
+            if (best is null) { ready.TrySetResult("No Graphics Card found."); return; }
             CardName = best.Description1.Description;
             D3D11.D3D11CreateDevice(best, DriverType.Unknown, DeviceCreationFlags.None, new[] { FeatureLevel.Level_11_0 }, out device, out context).CheckError();
             best.Dispose();
@@ -99,7 +99,7 @@ void main(uint3 id : SV_DispatchThreadID)
                 while (!token.IsCancellationRequested)
                 {
                     var r = context.GetData(query, IntPtr.Zero, 0, AsyncGetDataFlags.None);
-                    if (r.Failure) throw new InvalidOperationException("The graphics card stopped answering (" + r.Code + ").");
+                    if (r.Failure) throw new InvalidOperationException("The Graphics Card stopped answering (" + r.Code + ").");
                     if (r.Code == 0) break;
                     Thread.SpinWait(200);
                 }
@@ -111,7 +111,7 @@ void main(uint3 id : SV_DispatchThreadID)
         catch (Exception ex)
         {
             Failed = ex.Message;
-            ready.TrySetResult("The test could not start on this graphics card: " + ex.Message);
+            ready.TrySetResult("The test could not start on this Graphics Card: " + ex.Message);
         }
         finally
         {
