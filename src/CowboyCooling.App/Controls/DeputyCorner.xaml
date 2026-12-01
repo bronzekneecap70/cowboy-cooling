@@ -42,9 +42,9 @@
         </Grid>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,8,0">
-            <c:PixelSprite x:Name="Filly" Frame="filly_ok" Scale="3" VerticalAlignment="Bottom" Margin="0,0,6,0"
+            <c:PixelSprite x:Name="Filly" Frame="filly_ok" Scale="4" VerticalAlignment="Bottom" Margin="0,0,6,0"
                            Cursor="Hand" ToolTip="Chilly Filly, Deputy's horse. Click her."/>
-            <c:PixelSprite x:Name="Deputy" Frame="deputy_ok" Scale="3" VerticalAlignment="Bottom"
+            <c:PixelSprite x:Name="Deputy" Frame="deputy_ok" Scale="4" VerticalAlignment="Bottom"
                            Cursor="Hand" ToolTip="Deputy Degrees. Click him for a new saying."/>
         </StackPanel>
     </StackPanel>

@@ -391,7 +391,7 @@ public partial class MainWindow : Window
     /// <summary>On a narrow page area Deputy steps out, so the content and buttons keep their space.</summary>
     private void Main_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var room = e.NewSize.Width >= 880;
+        var room = e.NewSize.Width >= 960;
         if (room == _deputyRoom && e.PreviousSize.Width > 0) return;
         _deputyRoom = room;
         UpdateDeputyColumn();
@@ -400,7 +400,7 @@ public partial class MainWindow : Window
     private void UpdateDeputyColumn()
     {
         var show = _settings.ShowMascot && _deputyRoom;
-        DeputyColumn.Width = new GridLength(show ? 300 : 0);
+        DeputyColumn.Width = new GridLength(show ? 380 : 0);
         Corner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -501,21 +501,15 @@ public partial class MainWindow : Window
             else
             {
                 body.Children.Add(Views.Text("–", 36, "MutedBrush", true));
-                if (p.Kind == "cpu" && !SensorService.HasPawnIo)
+                if (p.Kind == "cpu" && (!SensorService.HasPawnIo || !SensorService.IsAdmin))
                 {
-                    body.Children.Add(Views.Text("The CPU temperature needs the free PawnIO driver.", 12, "MutedBrush"));
-                    var get = new Button { Content = "Get PawnIO (official page)", Style = (Style)FindResource("MainButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
-                        ToolTip = "Cowboy Cooling reads sensors with LibreHardwareMonitor, which uses the free, signed PawnIO driver. I never install drivers: you install it from its official page, then start me again." };
-                    get.Click += (_, _) => OpenLink("https://pawnio.eu/");
-                    body.Children.Add(get);
-                }
-                else if (p.Kind == "cpu" && !SensorService.IsAdmin)
-                {
-                    body.Children.Add(Views.Text("The CPU temperature needs admin rights.", 12, "MutedBrush"));
-                    var admin = new Button { Content = "Restart with admin rights", Style = (Style)FindResource("MainButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
-                        ToolTip = "Windows lets programs read the CPU temperature only with admin rights. Windows asks you to allow it. With admin rights I only read more sensors." };
-                    admin.Click += (_, _) => RestartAsAdmin();
-                    body.Children.Add(admin);
+                    var line = new DockPanel();
+                    var info = Views.InfoButton("Why is there no CPU temperature? Click for the fix.");
+                    info.Click += (_, _) => ExplainCpuTemp();
+                    DockPanel.SetDock(info, Dock.Right);
+                    line.Children.Add(info);
+                    line.Children.Add(Views.Text("No CPU temperature yet. Click ⓘ for the fix.", 12, "MutedBrush"));
+                    body.Children.Add(line);
                 }
                 else body.Children.Add(Views.Text(p.Kind == "cpu"
                     ? "Your CPU does not report a temperature to me. Open the log (gear > Report and request) and send it with a bug report."
@@ -922,6 +916,25 @@ public partial class MainWindow : Window
     }
 
     // ---------- Reports ----------
+
+    /// <summary>The ⓘ on the CPU card: says why the temperature is missing and offers the one step that fixes it.</summary>
+    private void ExplainCpuTemp()
+    {
+        if (!SensorService.HasPawnIo)
+        {
+            var go = MessageDialog.Choose(this, "No CPU temperature",
+                "I read the sensors with LibreHardwareMonitor. It reads the CPU through PawnIO, a free and signed driver. PawnIO is not installed on this PC.\n\n" +
+                "I never install drivers myself. Install PawnIO from its official page, then start me again with admin rights.",
+                "Open the PawnIO page", "Close");
+            if (go == 0) OpenLink("https://pawnio.eu/");
+            return;
+        }
+        if (MessageDialog.Ask(this, "No CPU temperature",
+                "Windows lets programs read the CPU temperature only with admin rights.\n\n" +
+                "Click Restart, then click Yes in the Windows prompt. With admin rights I only read more sensors.",
+                "Restart with admin rights", "Close"))
+            RestartAsAdmin();
+    }
 
     private void OpenLink(string url)
     {

@@ -78,7 +78,7 @@
         <Grid x:Name="MainGrid" Grid.Column="1" Grid.RowSpan="2" SizeChanged="Main_SizeChanged">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition x:Name="DeputyColumn" Width="300"/>
+                <ColumnDefinition x:Name="DeputyColumn" Width="380"/>
             </Grid.ColumnDefinitions>
 
             <!-- Flat mesa and butte horizon along the bottom. -->

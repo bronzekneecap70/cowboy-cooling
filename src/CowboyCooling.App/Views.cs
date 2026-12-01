@@ -83,6 +83,23 @@ public static class Views
 
     public static UIElement Note(string s) => Card(Text(s, 13, "MutedBrush"));
 
+    /// <summary>A round ⓘ button that opens an explanation with the fix (for missing values).</summary>
+    public static Button InfoButton(string tip)
+    {
+        var b = new Button
+        {
+            Width = 22, Height = 22, Margin = new Thickness(8, 0, 0, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip,
+            VerticalAlignment = VerticalAlignment.Top, Focusable = true,
+        };
+        b.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
+            "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>" +
+            "<Border CornerRadius='11' BorderThickness='1.5' BorderBrush='{DynamicResource AccentBrush}' Background='{DynamicResource InputBrush}'>" +
+            "<TextBlock Text='i' FontWeight='Bold' FontStyle='Italic' FontSize='13' Foreground='{DynamicResource AccentBrush}' HorizontalAlignment='Center' VerticalAlignment='Center'/>" +
+            "</Border></ControlTemplate>");
+        System.Windows.Automation.AutomationProperties.SetName(b, "More information");
+        return b;
+    }
+
     /// <summary>A short note with an ⓘ mark. The longer text shows on hover, so the page stays short.</summary>
     public static UIElement Note(string s, string more)
     {
