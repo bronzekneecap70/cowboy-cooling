@@ -79,6 +79,12 @@
                           ToolTip="Adds only the Cowboy Cooling version and the Windows version. No hardware, no user name, no PC name.">
                     <TextBlock Text="Add the program version and the Windows version" FontSize="12"/>
                 </CheckBox>
+                <CheckBox x:Name="AddLog" Margin="18,8,18,0" Foreground="{DynamicResource TextBrush}" Checked="OnLogTick" Unchecked="OnLogTick"
+                          ToolTip="Adds the last lines of the Cowboy Cooling log. You see the full text below before you send. User name and PC name are removed.">
+                    <TextBlock Text="Add the last lines of the log (helps me find the problem)" FontSize="12"/>
+                </CheckBox>
+                <TextBox x:Name="LogPreview" Style="{StaticResource FieldBox}" IsReadOnly="True" Visibility="Collapsed" FontSize="11"
+                         MinHeight="60" MaxHeight="160" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
             </StackPanel>
 
             <TextBlock x:Name="ErrorText" Margin="18,10,18,0" FontSize="12" Foreground="{DynamicResource DangerBrush}" Visibility="Collapsed"/>

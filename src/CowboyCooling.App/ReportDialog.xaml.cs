@@ -11,7 +11,7 @@ public enum ReportKind { Bug, Feature }
 /// <summary>
 /// "Report a bug" and "Request a feature". Send goes through the relay (only after a click, only when Online).
 /// Copy text puts the report on the clipboard and sends nothing.
-/// A bug report can add the program version and the Windows version, and nothing else.
+/// A bug report can add the program version, the Windows version and (ticked, shown first) the last log lines.
 /// </summary>
 public partial class ReportDialog : Window
 {
@@ -61,8 +61,27 @@ public partial class ReportDialog : Window
                 sb.AppendLine();
                 sb.AppendLine($"Cowboy Cooling {v?.Major}.{v?.Minor}.{v?.Build}, Windows {Environment.OSVersion.Version}");
             }
+            if (AddLog.IsChecked == true && LogPreview.Text.Length > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("Log:");
+                sb.AppendLine(LogPreview.Text);
+            }
         }
         return sb.ToString();
+    }
+
+    /// <summary>The log text is shown before it can be sent. At most 2,500 characters, the newest lines.</summary>
+    private void OnLogTick(object sender, RoutedEventArgs e)
+    {
+        var on = AddLog.IsChecked == true;
+        if (on)
+        {
+            var text = Log.LastLines(40);
+            if (text.Length > 2500) text = text[^2500..];
+            LogPreview.Text = text.Length > 0 ? text : "(The log is empty.)";
+        }
+        LogPreview.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool Filled()

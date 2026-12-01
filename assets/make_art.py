@@ -355,8 +355,22 @@ def write_icon():
     big.save(os.path.join(HERE, "app.ico"), sizes=[(s, s) for s in sizes])
 
 
+def write_mascot_images():
+    """Family rule: every mascot has a full body image, a bust image and an icon image (PNG, pixel-sharp)."""
+    out = os.path.join(HERE, "mascot")
+    os.makedirs(out, exist_ok=True)
+    body = deputy("ok").image()
+    bust = body.crop((0, 0, 36, 34))                      # hat, face, bandana and chest star
+    body.resize((body.width * 8, body.height * 8), Image.NEAREST).save(os.path.join(out, "deputy-full.png"))
+    bust.resize((bust.width * 8, bust.height * 8), Image.NEAREST).save(os.path.join(out, "deputy-bust.png"))
+    horse = filly("ok").image()
+    horse.resize((horse.width * 8, horse.height * 8), Image.NEAREST).save(os.path.join(out, "chilly-filly-full.png"))
+    Image.open(os.path.join(HERE, "app.ico")).convert("RGBA").resize((256, 256), Image.NEAREST).save(os.path.join(out, "deputy-icon.png"))
+
+
 if __name__ == "__main__":
     fetch_font.fetch()
     preview()
     write_cs()
     write_icon()
+    write_mascot_images()

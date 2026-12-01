@@ -3,7 +3,7 @@ namespace CowboyCooling.App;
 /// <summary>One sidebar tab: plain name, small Western title, and its subtabs.</summary>
 public sealed record Page(string Name, string Western, string Tip, IReadOnlyList<SubPage> SubPages);
 
-/// <summary>One subtab and what it will show (Part 1 shows this text as a placeholder).</summary>
+/// <summary>One subtab and what it shows (also its tooltip).</summary>
 public sealed record SubPage(string Name, string Shows);
 
 public static class Pages

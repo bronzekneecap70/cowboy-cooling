@@ -92,11 +92,13 @@ public partial class MainWindow
         if (error is not null)
         {
             _stress.Dispose(); _stress = null;
+            Log.Warn("Stress test did not start: " + error);
             MessageDialog.Show(this, "The test did not start", error);
             return;
         }
         _stressPart = g.Part.PartName;
         _stressStart = DateTime.Now;
+        Log.Info("Stress test start");
         _stressMissing = 0; _stressMax = double.MinValue; _stressSum = 0; _stressCount = 0; _stressFanMax = null;
         _timer.Interval = TimeSpan.FromSeconds(1); // read every second during the test
         PreviewKeyDown += OnStressKey;
@@ -137,6 +139,7 @@ public partial class MainWindow
         _stressResult = (stop, max, avg, _stressFanMax, time, card);
         var warm = StressGpu()?.Lines.Warm ?? 75;
         var verdict = _stressCount > 0 ? StressRules.Verdict(stop, max, warm) : "No verdict.";
+        Log.Info($"Stress test end: {stop}{(failed is not null ? " (" + failed + ")" : "")}, highest {max:0.0} C, time {time:m\\:ss}");
         Corner.Say(stop is StressStop.Done ? "Test done, partner. The load is off." : "Whoa there! I stopped the test.");
         MessageDialog.Show(this, stop is StressStop.Done or StressStop.User ? "Stress test finished" : "Stress test stopped",
             StressRules.Explain(stop) + (failed is not null ? $" ({failed})" : "") + "\n\n"

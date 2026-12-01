@@ -49,7 +49,8 @@ public partial class MainWindow
             }
             var target = FanSafety.Target(plan.Curve, source.Value, worst, fan.Name);
             if (!FanSafety.ShouldWrite(_fanWritten.TryGetValue(fan.Id, out var last) ? last : null, target)) continue;
-            if (_sensors.SetFan(fan.Id, target)) _fanWritten[fan.Id] = target;
+            if (_sensors.SetFan(fan.Id, target)) { _fanWritten[fan.Id] = target; Log.Info($"Fan set: {fan.Name} {target:0} %"); }
+            else Log.Warn($"Fan could not be set: {fan.Name}");
         }
     }
 
@@ -58,6 +59,7 @@ public partial class MainWindow
         _fanPlan = null;
         _fanWritten.Clear();
         _sensors.ReleaseFans();
+        Log.Info("Fans given back to the BIOS");
         if (say) Corner.Say("The fans are back in the hands of the BIOS, partner.");
     }
 

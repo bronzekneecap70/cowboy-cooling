@@ -83,6 +83,24 @@ public static class Views
 
     public static UIElement Note(string s) => Card(Text(s, 13, "MutedBrush"));
 
+    /// <summary>A short note with a "?" mark. The longer text shows on hover, so the page stays short.</summary>
+    public static UIElement Note(string s, string more)
+    {
+        var row = new DockPanel();
+        var mark = new Border
+        {
+            Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Top, Background = Res("InputBrush"), Cursor = System.Windows.Input.Cursors.Help,
+            ToolTip = new TextBlock { Text = more, MaxWidth = 360, TextWrapping = TextWrapping.Wrap },
+            Child = new TextBlock { Text = "?", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Res("AccentBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        };
+        System.Windows.Controls.ToolTipService.SetInitialShowDelay(mark, 150);
+        DockPanel.SetDock(mark, Dock.Right);
+        row.Children.Add(mark);
+        row.Children.Add(Text(s, 13, "MutedBrush"));
+        return Card(row);
+    }
+
     /// <summary>A 60-second line of the last values (no axis: it only shows the trend).</summary>
     public static UIElement Spark(IReadOnlyList<double> values, Brush stroke)
     {

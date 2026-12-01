@@ -81,12 +81,15 @@ public partial class MainWindow : Window
     private async Task StartAsync()
     {
         SetStatus(AlertLevel.Ok, "Starting the sensors...");
+        var v = Assembly.GetExecutingAssembly().GetName().Version;
+        Log.Info($"Start: Cowboy Cooling {v}, Windows {Environment.OSVersion.Version}, admin {(SensorService.IsAdmin ? "yes" : "no")}, window {(int)ActualWidth}x{(int)ActualHeight}");
         try
         {
             await Task.Run(_sensors.Open);
         }
         catch (Exception ex)
         {
+            Log.Error("Sensors did not start", ex);
             SetStatus(AlertLevel.Warm, "I could not start the sensors: " + ex.Message);
             return;
         }
@@ -247,6 +250,7 @@ public partial class MainWindow : Window
         {
             _rodeo.Begin(RodeoTracker.GameName(game), DateTime.Now);
             Corner.Say("Rodeo time! I watch the temps while you play.");
+            Log.Info("Rodeo start");
         }
         else if (game is null && _rodeo.Running)
         {
@@ -310,6 +314,7 @@ public partial class MainWindow : Window
     private async void OnNetwork(object sender, RoutedEventArgs e)
     {
         Network.SetEnabled(!Network.Enabled);
+        Log.Info("Network: " + (Network.Enabled ? "Online" : "Offline"));
         if (!Network.Enabled) { Corner.Say("Offline it is. I use my general ranges now."); return; }
         Corner.Say("Online. I am getting the exact limits for your parts.");
         await TempData.UpdateAsync();
@@ -339,6 +344,7 @@ public partial class MainWindow : Window
         var tall = e.NewSize.Height > e.NewSize.Width;
         if (tall == _tallLayout) return;
         _tallLayout = tall;
+        Log.Info("Layout: " + (tall ? "tall" : "wide"));
         UseTallLayout(tall);
     }
 
@@ -462,7 +468,7 @@ public partial class MainWindow : Window
         ("Settings", "Display") => Display(),
         ("Settings", "Report and request") => ReportAndRequest(),
         ("Settings", "About") => About(),
-        _ => Views.Note(sub.Shows + "\n\nComes in Part 3."),
+        _ => Views.Note(sub.Shows),
     };
 
     private UIElement Waiting() => Views.Note(_started ? "No values here. Your PC may not report this, or I may need admin rights (Settings > About)." : "Starting the sensors...");
@@ -502,7 +508,8 @@ public partial class MainWindow : Window
         {
             var panel = new StackPanel();
             panel.Children.Add(wrap);
-            panel.Children.Add(Views.Note("Some warning lines are a general estimate for that type of part. Go Online (button at the top left) to get the exact limit for your part model. I never send your hardware names: I download one list and look up your parts on this PC."));
+            panel.Children.Add(Views.Note("Some lines are a general estimate. Go Online for the exact limit of your part.",
+                "A general estimate is a safe line for that type of part. Online, I download one parts list and look up your parts on this PC. I never send your hardware names."));
             return panel;
         }
         return wrap;
@@ -523,7 +530,7 @@ public partial class MainWindow : Window
         if (type is null) // Fans: every fan sensor
         {
             var fans = _readings.Where(r => r.Type == ValueType.Fan).ToList();
-            if (fans.Count == 0 && _sensors.Fans().Count == 0) return Views.Note("No fan reports its speed. Many fans are not connected to a sensor, or I need admin rights to read the motherboard (Settings > About).");
+            if (fans.Count == 0 && _sensors.Fans().Count == 0) return Views.Note("No fan reports its speed.", "Many fans are not connected to a sensor, or I need admin rights to read the motherboard (Settings > About).");
             panel.Children.Add(FanControlCard());
             panel.Children.Add(Views.Card(Views.SensorTable(fans, _settings.Unit)));
             return panel;
@@ -573,7 +580,8 @@ public partial class MainWindow : Window
         var parts = _main.Select(m => new CowboyCooling.Core.Checkup.CheckPart(m.Part, m.Level, m.Lines.Lines)).ToList();
         var findings = CowboyCooling.Core.Checkup.CoolingCheckup.Run(parts, _readings, c => Temperature.Format(c, _settings.Unit));
         var panel = new StackPanel();
-        panel.Children.Add(Views.Note("I look at the values now and give steps that you do by hand. I change nothing on your PC. Check again while a game runs: most problems show up under load."));
+        panel.Children.Add(Views.Note("Steps to fix what I see now. Check again while a game runs.",
+            "I look at the values now and give steps that you do by hand. This checkup changes nothing on your PC. Most cooling problems show up under load, so look again while a game runs."));
         foreach (var f in findings)
         {
             var body = new StackPanel();
@@ -616,7 +624,7 @@ public partial class MainWindow : Window
 
     private UIElement PastAlerts()
     {
-        if (_posters.Count == 0) return Views.Note("No wanted posters yet. When a part gets Hot or goes to Danger, I put up a poster here. (Only for this session. History comes in Part 3.)");
+        if (_posters.Count == 0) return Views.Note("No wanted posters yet. When a part gets Hot or goes to Danger, I put up a poster here.");
         var wrap = new WrapPanel();
         foreach (var (at, part, t, level) in _posters.Take(50))
         {
@@ -770,7 +778,8 @@ public partial class MainWindow : Window
     private UIElement WarningLines()
     {
         var panel = new StackPanel();
-        panel.Children.Add(Views.Note("A part goes up a level only when it stays above the line for 10 seconds. It goes down again at 3 °C (5 °F) under the line. You can set your own lines (in °C). Reset gives back the lines from the data."));
+        panel.Children.Add(Views.Note("Set your own warning lines (in °C). Reset gives back the default lines.",
+            "A part goes up a level only when it stays above the line for 10 seconds. It goes down again at 3 °C (5 °F) under the line."));
         foreach (var (kind, entry) in TempData.General.Sensors)
         {
             var current = _main.FirstOrDefault(m => m.Part.Kind == kind);
@@ -837,12 +846,14 @@ public partial class MainWindow : Window
         })
         {
             var b = new Button { Content = text, ToolTip = tip, Style = (Style)FindResource(_settings.ThemeMode == mode ? "MainButton" : "GhostButton"), Margin = new Thickness(0, 0, 8, 8) };
-            b.Click += (_, _) => { _settings.ThemeMode = mode; _settings.Save(); Theme.Apply(Theme.IsLight(mode)); RenderSelected(); };
+            b.Click += (_, _) => { Log.Info("Theme: " + mode); _settings.ThemeMode = mode; _settings.Save(); Theme.Apply(Theme.IsLight(mode)); RenderSelected(); };
             themes.Children.Add(b);
         }
         body.Children.Add(themes);
         body.Children.Add(Views.Text("Watch strip", 15, "SandBrush", true));
-        body.Children.Add(Views.Text("A small window that stays on top of other windows and shows only the live temperatures. Put it on a second monitor (for example a vertical one) while you play. Drag it to move it. Right-click it to close it.", 12, "MutedBrush"));
+        var stripNote = Views.Text("A small always-on-top window with the live temperatures.", 12, "MutedBrush");
+        stripNote.ToolTip = "Put it on a second monitor (for example a vertical one) while you play. Drag it to move it. Right-click it to close it.";
+        body.Children.Add(stripNote);
         var strip = new Button { Content = _strip is null ? "Open the Watch strip" : "Close the Watch strip", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
         strip.Click += OnStrip;
         body.Children.Add(strip);
@@ -885,6 +896,14 @@ public partial class MainWindow : Window
             };
             body.Children.Add(b);
         }
+        var logs = new Button { Content = "Open log folder", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
+            ToolTip = "The log lists errors and main actions of the last 7 days. It stays on this PC. You can add it to a bug report." };
+        logs.Click += (_, _) =>
+        {
+            try { System.IO.Directory.CreateDirectory(Log.Folder); Process.Start(new ProcessStartInfo("explorer.exe", Log.Folder) { UseShellExecute = true }); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or System.IO.IOException) { Log.Warn("Log folder did not open: " + ex.Message); }
+        };
+        body.Children.Add(logs);
         body.Children.Add(Views.Text("\nLicenses: Rye font by Sorkin Type and Zilla Slab font by Mozilla (SIL Open Font License 1.1). LibreHardwareMonitor (Mozilla Public License 2.0). Vortice.Windows for the graphics card stress test (MIT License).", 12, "MutedBrush"));
         return Views.Card(body);
     }

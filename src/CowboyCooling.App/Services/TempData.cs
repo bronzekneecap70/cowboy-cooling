@@ -46,6 +46,7 @@ public static class TempData
         catch (Exception ex) when (ex is RelayException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException)
         {
             // Keep the older data. The cards keep their tags, so the user can see which data is used.
+            Log.Warn("Parts list download failed: " + ex.Message);
         }
     }
 
