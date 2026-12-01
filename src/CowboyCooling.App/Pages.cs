@@ -51,12 +51,13 @@ public static class Pages
             new SubPage("Wear and life", "How much of the drive's write life is used, and power-on hours."),
             new SubPage("Details", "The drive's own SMART values, for experts."),
         }),
-        new Page("Settings", "General Store", "Warning lines, display, mascot and Rodeo mode.", new[]
+        new Page("Settings", "General Store", "Warning lines, display, mascot, Rodeo mode, reports and About.", new[]
         {
             new SubPage("Warning lines", "The Warm, Hot and Danger line for each part. You can change each line."),
             new SubPage("Display", "Dark or light colors, °C or °F, and update speed (1, 2 or 5 seconds)."),
             new SubPage("Mascot and sounds", "Show or hide Deputy and Chilly Filly, holiday costumes, and optional 8-bit sounds (off by default)."),
             new SubPage("Rodeo mode", "Turn Rodeo mode on or off. It finds games by program names on this PC only and sends nothing."),
+            new SubPage("Report and request", "Report a bug or request a feature. You see the full text before anything is sent."),
             new SubPage("About", "Version, licenses (Rye and Zilla Slab fonts: SIL Open Font License 1.1), and the privacy promise: Cowboy Cooling sends nothing."),
         }),
     };

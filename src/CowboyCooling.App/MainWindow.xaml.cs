@@ -322,6 +322,7 @@ public partial class MainWindow : Window
         var first = true;
         foreach (var page in Pages.All)
         {
+            if (page.Name == "Settings") continue; // opens from the gear button
             var label = new StackPanel();
             label.Children.Add(new TextBlock { Text = page.Name, FontSize = 15, FontWeight = FontWeights.SemiBold });
             label.Children.Add(new TextBlock { Text = page.Western, FontSize = 11, Foreground = Views.Res("SandBrush"), FontFamily = (System.Windows.Media.FontFamily)FindResource("TitleFont") });
@@ -332,6 +333,14 @@ public partial class MainWindow : Window
             if (first) { button.IsChecked = true; first = false; }
         }
         SubTabs.SelectionChanged += (_, e) => { if (e.Source == SubTabs) RenderSelected(); };
+    }
+
+    /// <summary>The gear next to the network switch opens Settings. No sidebar tab stays selected.</summary>
+    private void OnSettings(object sender, RoutedEventArgs e)
+    {
+        if (_page?.Name == "Settings") return;
+        foreach (var child in Nav.Children) if (child is RadioButton r) r.IsChecked = false;
+        ShowPage(Pages.All.First(p => p.Name == "Settings"), sayHello: true);
     }
 
     private void ShowPage(Page page, bool sayHello)
@@ -373,6 +382,7 @@ public partial class MainWindow : Window
         ("Settings", "Mascot and sounds") => MascotSettings(),
         ("Settings", "Rodeo mode") => RodeoSettings(),
         ("Settings", "Display") => Display(),
+        ("Settings", "Report and request") => ReportAndRequest(),
         ("Settings", "About") => About(),
         _ => Views.Note(sub.Shows + "\n\nComes in Part 3."),
     };
@@ -784,7 +794,7 @@ public partial class MainWindow : Window
         var v = Assembly.GetExecutingAssembly().GetName().Version;
         var body = new StackPanel();
         body.Children.Add(Views.Text($"Cowboy Cooling {v?.Major}.{v?.Minor}.{v?.Build}", 16, "SandBrush", true));
-        body.Children.Add(Views.Text("I only READ your sensors. I never change fans, clocks, voltages, BIOS, drivers or Windows settings. I send nothing about your PC. Online, I only download the parts list and send reports when you click Send.", 13));
+        body.Children.Add(Views.Text("I change fan speeds only after you click Yes, and I give the fans back to the BIOS when you exit. I never change clocks, voltages, BIOS, drivers or Windows settings. I send nothing about your PC. Online, I only download the parts list and send reports when you click Send.", 13));
         body.Children.Add(Views.Text(TempData.DownloadedAt is { } at ? $"\nParts list downloaded: {at:g}" : "\nParts list: not downloaded yet (go Online). Until then, the warning lines are a general estimate.", 13, "MutedBrush"));
         body.Children.Add(Views.Text(SensorService.IsAdmin ? "\nAdmin rights: yes (CPU and motherboard sensors can be read)." : "\nAdmin rights: no. The CPU temperature and motherboard sensors need admin rights.", 13, "MutedBrush"));
         if (!SensorService.IsAdmin)
@@ -802,6 +812,21 @@ public partial class MainWindow : Window
     }
 
     // ---------- Reports ----------
+
+    private UIElement ReportAndRequest()
+    {
+        var body = new StackPanel();
+        body.Children.Add(Views.Text("Tell me what to fix or what to add. You see the full text before anything is sent, and I add nothing about your PC that you do not see. Sending needs Online.", 13));
+        var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var bug = new Button { Content = "Report a bug", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), ToolTip = "Something does not work right? Tell Deputy what happened." };
+        bug.Click += OnReportBug;
+        var idea = new Button { Content = "Request a feature", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), ToolTip = "Have an idea that would make Cowboy Cooling better? Tell Deputy." };
+        idea.Click += OnRequestFeature;
+        row.Children.Add(bug);
+        row.Children.Add(idea);
+        body.Children.Add(row);
+        return Views.Card(body);
+    }
 
     private void OnReportBug(object sender, RoutedEventArgs e) => new ReportDialog(this, ReportKind.Bug).ShowDialog();
 
