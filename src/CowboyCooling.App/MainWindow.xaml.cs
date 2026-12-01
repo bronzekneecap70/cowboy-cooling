@@ -157,8 +157,8 @@ public partial class MainWindow : Window
             {
                 _posters.Insert(0, (now, Label(p), t, level));
                 Corner.Say(level == AlertLevel.Danger
-                    ? $"Danger, partner! Your {Label(p).ToLowerInvariant()} is at {Temperature.Format(t, _settings.Unit)}. Close heavy programs and check the fans."
-                    : $"I see trouble. Your {Label(p).ToLowerInvariant()} is hot: {Temperature.Format(t, _settings.Unit)}.");
+                    ? $"Danger, partner! Your {LowerLabel(p)} is at {Temperature.Format(t, _settings.Unit)}. Close heavy programs and check the fans."
+                    : $"I see trouble. Your {LowerLabel(p)} is hot: {Temperature.Format(t, _settings.Unit)}.");
                 if (level == AlertLevel.Danger && (!_lastNotice.TryGetValue(key, out var last) || now - last > TimeSpan.FromMinutes(5)))
                 {
                     _lastNotice[key] = now;
@@ -224,14 +224,16 @@ public partial class MainWindow : Window
     private bool _closing;
     private void OnStrip(object sender, RoutedEventArgs e) { ToggleStrip(_strip is null); RenderSelected(); }
 
+    /// <summary>The label inside a sentence: "your graphics card", but "your C: drive" keeps its capital letter.</summary>
+    private static string LowerLabel(MainPart p) => p.Kind is "nvme" or "hdd" && DriveLetters.ForPart(p.PartId) is not null ? Label(p) : Label(p).ToLowerInvariant();
+
     private static string Label(MainPart p) => p.Kind switch
     {
         "cpu" => "CPU",
         "gpu" => MainParts.IsBuiltInGraphics(p.PartName) ? "Graphics in the CPU" : "Graphics card",
         "gpuHotSpot" => "Graphics card hot spot",
         "gpuMemory" => "Graphics card memory",
-        "nvme" => "SSD",
-        "hdd" => "Hard disk",
+        "nvme" or "hdd" => DriveLetters.ForPart(p.PartId) is { } letters ? letters + " drive" : p.Kind == "nvme" ? "SSD" : "Hard disk",
         _ => p.PartName,
     };
 
@@ -561,7 +563,8 @@ public partial class MainWindow : Window
         foreach (var part in _readings.Where(r => r.Part == type).GroupBy(r => r.PartId))
         {
             var body = new StackPanel();
-            body.Children.Add(Views.Text(part.First().PartName, 16, "SandBrush", true));
+            var title = type == PartType.Storage && DriveLetters.ForPart(part.Key) is { } letters ? $"{letters} drive · {part.First().PartName}" : part.First().PartName;
+            body.Children.Add(Views.Text(title, 16, "SandBrush", true));
             var rows = part.Where(r => r.Type is ValueType.Clock or ValueType.Data or ValueType.Load or ValueType.Temperature).ToList();
             body.Children.Add(rows.Count > 0 ? Views.SensorTable(rows, _settings.Unit) : Views.Text("No values reported.", 12, "MutedBrush"));
             panel.Children.Add(Views.Card(body));
@@ -717,7 +720,7 @@ public partial class MainWindow : Window
             var list = drive.ToList();
             double? Value(string name) => list.FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Value;
             var body = new StackPanel();
-            body.Children.Add(Views.Text(list[0].PartName, 16, "SandBrush", true));
+            body.Children.Add(Views.Text(DriveLetters.ForPart(drive.Key) is { } letters ? $"{letters} drive · {list[0].PartName}" : list[0].PartName, 16, "SandBrush", true));
             var spare = Value("Available Spare");
             var spareLimit = Value("Available Spare Threshold");
             var used = Value("Percentage Used");
