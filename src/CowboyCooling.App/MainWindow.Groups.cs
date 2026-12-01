@@ -88,6 +88,16 @@ public partial class MainWindow
             wrap.Children.Add(column);
         }
         MatchHeights(cards);
+        if (_todayRoundup is { } roundup && _settings.DailyRoundup)
+        {
+            var yesterday = RoundupCard(roundup, true);
+            if (!tall) yesterday.Width = 282 * 2 - 12; // two card columns wide
+            yesterday.HorizontalAlignment = HorizontalAlignment.Left;
+            var withRoundup = new StackPanel();
+            withRoundup.Children.Add(wrap);
+            withRoundup.Children.Add(yesterday);
+            wrap = withRoundup;
+        }
         if (_main.Any(m => m.Lines.Source == LimitSource.GeneralEstimate && HasMakerLimit(m.Part)))
         {
             var panel = new StackPanel();

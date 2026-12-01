@@ -279,6 +279,40 @@ static class HistoryTests
         Check(h.ThisWeek("cpu", T0.AddHours(2)).Single().MaxC == 70, "week keeps the day max");
     }
 
+    public static void RoundupOfYesterday()
+    {
+        var h = new CowboyCooling.Core.History.TempHistory();
+        var y = T0.AddDays(-1);
+        h.Add("cpu0|cpu", "CPU", 71, y);
+        h.Add("igpu|gpu", "Graphics in the CPU", 75, y.AddMinutes(5));
+        h.Add("gpu0|gpu", "Graphics Card", 64, y);
+        h.Add("gpu0/t/2|gpuHotSpot", "Graphics Card hot spot", 80, y);
+        h.Add("/nvme/0|nvme", "C: drive", 45, y);
+        h.Add("cpu0|cpu", "CPU", 90, T0); // today: not in yesterday's roundup
+        var book = new CowboyCooling.Core.History.RoundupBook();
+        book.CountAlert(y, CowboyCooling.Core.Alerts.AlertLevel.Hot);
+        book.CountAlert(y, CowboyCooling.Core.Alerts.AlertLevel.Danger);
+        book.CountAlert(y, CowboyCooling.Core.Alerts.AlertLevel.Warm);
+        var rodeos = new[] { new CowboyCooling.Core.History.RodeoReport("game", y.Date.AddHours(23), y.Date.AddHours(25), new()) };
+        var r = book.ForToday(T0, h, rodeos);
+        Check(r is not null && r.Date == y.Date, "roundup for yesterday");
+        Check(string.Join(",", r!.Groups.Select(g => $"{g.Name}={g.MaxC}")) == "CPU=75,Graphics Card=80,Storage=45", "groups: " + string.Join(",", r.Groups));
+        Check(r.HotAlerts == 1 && r.DangerAlerts == 1, "alerts");
+        Check(r.GameTime == TimeSpan.FromHours(1), "only the game time inside the day: " + r.GameTime);
+        Check(book.ForToday(T0.AddHours(3), h, rodeos) is null, "said once per day");
+        Check(book.Days.Count == 1, "kept");
+    }
+
+    public static void RoundupSkipsEmptyDays()
+    {
+        var h = new CowboyCooling.Core.History.TempHistory();
+        h.Add("cpu0|cpu", "CPU", 60, T0.AddDays(-3));
+        var book = new CowboyCooling.Core.History.RoundupBook();
+        var r = book.ForToday(T0, h, Array.Empty<CowboyCooling.Core.History.RodeoReport>());
+        Check(r is not null && r.Date == T0.AddDays(-3).Date, "last day with data");
+        Check(new CowboyCooling.Core.History.RoundupBook().ForToday(T0, new CowboyCooling.Core.History.TempHistory(), Array.Empty<CowboyCooling.Core.History.RodeoReport>()) is null, "no data, no roundup");
+    }
+
     public static void GameDetection()
     {
         Check(CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe"), "steam game");

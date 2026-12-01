@@ -44,6 +44,7 @@ public static class Pages
             new SubPage("Today", "Temperature graph for today."),
             new SubPage("This Week", "Highest temperature for each day of the week."),
             new SubPage("Rodeo Sessions", "A list of past game sessions with their rodeo reports."),
+            new SubPage("Daily Roundups", "One short note per day for the last 30 days: highest temperatures, alerts and game time."),
         }),
         new Page("Drive Health", "Doc's Office", "Health and wear of your drives.", new[]
         {
@@ -55,7 +56,7 @@ public static class Pages
         {
             new SubPage("Warning Lines", "The Warm, Hot and Danger line for each part. You can change each line."),
             new SubPage("Display", "Dark or light colors, °C or °F, and update speed (1, 2 or 5 seconds)."),
-            new SubPage("Mascot and Sounds", "Show or hide Deputy and Chilly Filly, holiday costumes, and optional 8-bit sounds (off by default)."),
+            new SubPage("Mascot and Sounds", "Show or hide Deputy and Chilly Filly, holiday costumes, the Daily Roundup, and optional 8-bit sounds (off by default)."),
             new SubPage("Rodeo Mode", "Turn Rodeo Mode on or off. It finds games by program names on this PC only and sends nothing."),
             new SubPage("Report and Request", "Report a Bug or request a feature. You see the full text before anything is sent."),
             new SubPage("About", "Version, licenses (Rye and Zilla Slab fonts: SIL Open Font License 1.1), and the privacy promise: Cowboy Cooling sends nothing."),

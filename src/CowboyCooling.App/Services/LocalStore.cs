@@ -16,12 +16,16 @@ public static class LocalStore
 
     private static string HistoryFile => Path.Combine(AppData.Folder, "history.json");
     private static string RodeoFile => Path.Combine(AppData.Folder, "rodeo.json");
+    private static string RoundupFile => Path.Combine(AppData.Folder, "roundups.json");
 
     public static TempHistory LoadHistory() => Load<TempHistory>(HistoryFile) ?? new TempHistory();
     public static void SaveHistory(TempHistory h) => Save(HistoryFile, h);
 
     public static List<RodeoReport> LoadRodeos() => Load<List<RodeoReport>>(RodeoFile) ?? new List<RodeoReport>();
     public static void SaveRodeos(List<RodeoReport> list) => Save(RodeoFile, list.Take(50).ToList());
+
+    public static RoundupBook LoadRoundups() => Load<RoundupBook>(RoundupFile) ?? new RoundupBook();
+    public static void SaveRoundups(RoundupBook b) => Save(RoundupFile, b);
 
     private static T? Load<T>(string path) where T : class
     {

@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly TempHistory _hist = LocalStore.LoadHistory();
     private readonly List<RodeoReport> _rodeos = LocalStore.LoadRodeos();
     private readonly RodeoTracker _rodeo = new();
+    private readonly RoundupBook _roundups = LocalStore.LoadRoundups();
     private readonly DispatcherTimer _gameTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMinutes(5) };
     private DateTime _lastTick = DateTime.Now;
@@ -100,6 +101,7 @@ public partial class MainWindow : Window
         _gameTimer.Start();
         _saveTimer.Start();
         await TickAsync();
+        CheckRoundup();
         if (ShotsMode) { await TakeLayoutShotsAsync(); return; }
         if (_settings.WatchStrip) ToggleStrip(true);
         AskForAdminOnce();
@@ -148,6 +150,7 @@ public partial class MainWindow : Window
                 _rodeo.Add(Label(p), tc, level >= AlertLevel.Hot, now, (now - _lastTick).TotalSeconds);
             }
         }
+        if (now.Date != _lastTick.Date && _lastTick != default) CheckRoundup(); // the program ran past midnight
         _lastTick = now;
 
         // New Hot or Danger events: wanted poster, Deputy speaks, Danger gives a Windows notice.
@@ -157,6 +160,8 @@ public partial class MainWindow : Window
             if (level > before && level >= AlertLevel.Hot && p.TempC is { } t)
             {
                 _posters.Insert(0, (now, Label(p), t, level));
+                _roundups.CountAlert(now, level);
+                LocalStore.SaveRoundups(_roundups);
                 Corner.Say(level == AlertLevel.Danger
                     ? $"Danger, partner! Your {LowerLabel(p)} is at {Temperature.Format(t, _settings.Unit)}. Close heavy programs and check the fans."
                     : $"I see trouble. Your {LowerLabel(p)} is hot: {Temperature.Format(t, _settings.Unit)}.");
@@ -527,6 +532,7 @@ public partial class MainWindow : Window
         ("History", "Today") => HistoryView(k => _hist.Today(k, DateTime.Now), "HH:mm"),
         ("History", "This Week") => HistoryView(k => _hist.ThisWeek(k, DateTime.Now), "ddd d MMM"),
         ("History", "Rodeo Sessions") => RodeoList(),
+        ("History", "Daily Roundups") => RoundupList(),
         ("Drive Health", _) => DriveHealth(sub.Name),
         ("Settings", "Warning Lines") => WarningLines(),
         ("Settings", "Mascot and Sounds") => MascotSettings(),
@@ -773,6 +779,11 @@ public partial class MainWindow : Window
         var hc = new Button { Content = _settings.HolidayCostumes ? "Turn costumes off" : "Turn costumes on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
         hc.Click += (_, _) => { _settings.HolidayCostumes = !_settings.HolidayCostumes; _settings.Save(); HolidayCostume.Refresh(); RenderSelected(); };
         body.Children.Add(hc);
+        body.Children.Add(Views.Text("Daily Roundup", 15, "SandBrush", true));
+        body.Children.Add(Views.Text("At the first start of a day, I tell you about the last day: highest temperatures, alerts and game time. The roundups stay in History > Daily Roundups.", 12, "MutedBrush"));
+        var dr = new Button { Content = _settings.DailyRoundup ? "Turn the roundup off" : "Turn the roundup on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
+        dr.Click += (_, _) => { _settings.DailyRoundup = !_settings.DailyRoundup; _settings.Save(); RenderSelected(); };
+        body.Children.Add(dr);
         body.Children.Add(Views.Text("8-bit sounds", 15, "SandBrush", true));
         body.Children.Add(Views.Text("A short 8-bit sound when a part gets Hot or reaches Danger, and when all is quiet again. Off by default.", 12, "MutedBrush"));
         var sw = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
