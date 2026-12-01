@@ -4,7 +4,7 @@
         xmlns:c="clr-namespace:CowboyCooling.App.Controls"
         Title="Cowboy Cooling" Width="1280" Height="820" MinWidth="720" MinHeight="560"
         Background="{DynamicResource BgBrush}" Icon="pack://application:,,,/Assets/app.ico"
-        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+        WindowStartupLocation="Manual" UseLayoutRounding="True">
     <Grid x:Name="RootGrid" SizeChanged="Root_SizeChanged">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="230"/>
@@ -22,17 +22,8 @@
                 <WrapPanel x:Name="SidebarWrap" Margin="16,14,16,8" Visibility="Collapsed"/>
                 <DockPanel x:Name="SidebarDock" Margin="16,22,16,14" LastChildFill="True">
                     <StackPanel x:Name="LogoBlock" DockPanel.Dock="Top">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <c:PixelSprite Frame="deputy_ok" Scale="1" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="21" TextWrapping="Wrap"/>
-                                <TextBlock Text="Keep it cool, partner." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </Grid>
+                        <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="22" TextWrapping="Wrap"/>
+                        <TextBlock Text="Keep it cool, partner." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
                         <!-- Network switch (every new copy starts Offline) and the Settings gear next to it: the same in every Pixel Posse app. -->
                         <WrapPanel Margin="0,12,0,0">
                         <Button x:Name="NetButton" Click="OnNetwork" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Padding="10,4" FontSize="12">

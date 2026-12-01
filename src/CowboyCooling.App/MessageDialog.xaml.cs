@@ -66,6 +66,23 @@ public partial class MessageDialog : Window
         return d.ShowDialog() == true;
     }
 
+    /// <summary>
+    /// A question that does not lock the main window: the user can still move, resize and use it.
+    /// The answer comes later (true = first button). Closing the pop-up counts as the second button.
+    /// </summary>
+    public static void AskLater(Window? owner, string title, string body, string yes, string no, Action<bool> answered)
+    {
+        var d = Create(owner, title, body);
+        d.OkButton.Content = yes;
+        d.NoButton.Content = no;
+        d.NoButton.Visibility = Visibility.Visible;
+        d._modeless = true;
+        d.Closed += (_, _) => answered(d._answer);
+        d.Show();
+    }
+
+    private bool _modeless, _answer;
+
     private static MessageDialog Create(Window? owner, string title, string body)
     {
         var d = new MessageDialog();
@@ -75,7 +92,13 @@ public partial class MessageDialog : Window
         return d;
     }
 
-    private void OnOk(object sender, RoutedEventArgs e) => DialogResult = true;
+    private void OnOk(object sender, RoutedEventArgs e)
+    {
+        if (_modeless) { _answer = true; Close(); } else DialogResult = true;
+    }
 
-    private void OnNo(object sender, RoutedEventArgs e) => DialogResult = false;
+    private void OnNo(object sender, RoutedEventArgs e)
+    {
+        if (_modeless) Close(); else DialogResult = false;
+    }
 }

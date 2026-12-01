@@ -99,6 +99,7 @@ public partial class MainWindow : Window
         _gameTimer.Start();
         _saveTimer.Start();
         await TickAsync();
+        if (ShotsMode) { await TakeLayoutShotsAsync(); return; }
         if (_settings.WatchStrip) ToggleStrip(true);
         AskForAdminOnce();
         if (Network.CanUse) _ = TempData.UpdateAsync();
@@ -272,18 +273,15 @@ public partial class MainWindow : Window
 
     private void AskForAdminOnce()
     {
-        if (SensorService.IsAdmin || _settings.AdminAsked) return;
+        if (SensorService.IsAdmin || _settings.AdminAsked || ShotsMode) return;
         var cpuMissing = _main.Any(m => m.Part.Kind == "cpu" && m.Part.TempC is null) || _main.All(m => m.Part.Kind != "cpu");
         if (!cpuMissing) return;
         _settings.AdminAsked = true;
         _settings.Save();
-        var yes = MessageDialog.Ask(this, "Read the CPU temperature?",
-            "Windows lets programs read the CPU temperature and the motherboard sensors only with admin rights.\n\n" +
-            "If you click Yes, I start again with admin rights. Windows then asks you to allow it. I only READ the sensors: " +
-            "I never change fans, clocks, voltages or Windows settings.\n\n" +
-            "If you click No, I show the graphics card and the drives without admin. You can ask again in Settings > About.",
-            "Yes, restart with admin", "No, not now");
-        if (yes) RestartAsAdmin();
+        MessageDialog.AskLater(this, "Read the CPU temperature?",
+            "Windows lets programs read the CPU temperature only with admin rights. Restart with admin rights?\n\n" +
+            "With admin rights I only read more sensors. You can also do this later in Settings > About.",
+            "Yes, restart with admin", "Not now", yes => { if (yes) RestartAsAdmin(); });
     }
 
     public void RestartAsAdmin()
@@ -326,6 +324,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<FrameworkElement, Thickness> _sidebarMargins = new();
 
     /// <summary>The window always fits the screen. On a vertical monitor it starts tall and uses most of the height.</summary>
+    /// <summary>Starts centered on the PRIMARY monitor (SystemParameters.WorkArea is the primary monitor's free area).</summary>
     private void FitToScreen()
     {
         var area = SystemParameters.WorkArea;
@@ -333,10 +332,14 @@ public partial class MainWindow : Window
         {
             Width = Math.Max(MinWidth, area.Width * 0.96);
             Height = Math.Max(MinHeight, area.Height * 0.9);
-            return;
         }
-        if (Width > area.Width) Width = Math.Max(MinWidth, area.Width * 0.96);
-        if (Height > area.Height) Height = Math.Max(MinHeight, area.Height * 0.92);
+        else
+        {
+            if (Width > area.Width) Width = Math.Max(MinWidth, area.Width * 0.96);
+            if (Height > area.Height) Height = Math.Max(MinHeight, area.Height * 0.92);
+        }
+        Left = area.Left + (area.Width - Width) / 2;
+        Top = area.Top + (area.Height - Height) / 2;
     }
 
     private void Root_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -896,13 +899,7 @@ public partial class MainWindow : Window
             };
             body.Children.Add(b);
         }
-        var logs = new Button { Content = "Open log folder", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0),
-            ToolTip = "The log lists errors and main actions of the last 7 days. It stays on this PC. You can add it to a bug report." };
-        logs.Click += (_, _) =>
-        {
-            try { System.IO.Directory.CreateDirectory(Log.Folder); Process.Start(new ProcessStartInfo("explorer.exe", Log.Folder) { UseShellExecute = true }); }
-            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or System.IO.IOException) { Log.Warn("Log folder did not open: " + ex.Message); }
-        };
+        var logs = LogButton(); logs.Margin = new Thickness(0, 10, 0, 0);
         body.Children.Add(logs);
         body.Children.Add(Views.Text("\nLicenses: Rye font by Sorkin Type and Zilla Slab font by Mozilla (SIL Open Font License 1.1). LibreHardwareMonitor (Mozilla Public License 2.0). Vortice.Windows for the graphics card stress test (MIT License).", 12, "MutedBrush"));
         return Views.Card(body);
@@ -910,10 +907,22 @@ public partial class MainWindow : Window
 
     // ---------- Reports ----------
 
+    private Button LogButton()
+    {
+        var b = new Button { Content = "Open log folder", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 8, 8),
+            ToolTip = "The log lists errors and main actions of the last 7 days. It stays on this PC. A bug report can add it, and you see the text first." };
+        b.Click += (_, _) =>
+        {
+            try { System.IO.Directory.CreateDirectory(Log.Folder); Process.Start(new ProcessStartInfo("explorer.exe", Log.Folder) { UseShellExecute = true }); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or System.IO.IOException) { Log.Warn("Log folder did not open: " + ex.Message); }
+        };
+        return b;
+    }
+
     private UIElement ReportAndRequest()
     {
         var body = new StackPanel();
-        body.Children.Add(Views.Text("Tell me what to fix or what to add. You see the full text before anything is sent, and I add nothing about your PC that you do not see. Sending needs Online.", 13));
+        body.Children.Add(Views.Text("Tell me what to fix or what to add. You see the full text before it is sent.", 13));
         var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         var bug = new Button { Content = "Report a bug", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), ToolTip = "Something does not work right? Tell Deputy what happened." };
         bug.Click += OnReportBug;
@@ -921,6 +930,7 @@ public partial class MainWindow : Window
         idea.Click += OnRequestFeature;
         row.Children.Add(bug);
         row.Children.Add(idea);
+        row.Children.Add(LogButton());
         body.Children.Add(row);
         return Views.Card(body);
     }
