@@ -34,10 +34,10 @@ public partial class MainWindow : Window
 
     private AlertLevel _worst = AlertLevel.Ok;
     private WatchStrip? _strip;
-    private bool _wasTall;
 
     /// <summary>True when the window is taller than wide (for example on a vertical monitor).</summary>
     private bool IsTall => ActualHeight > ActualWidth && ActualWidth > 0;
+    private bool _deputyRoom = true;
     private Page? _page;
     private bool _reading, _started;
 
@@ -45,8 +45,8 @@ public partial class MainWindow : Window
     {
         Theme.Apply(Theme.IsLight(_settings.ThemeMode));
         InitializeComponent();
+        FitToScreen();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnWindowsColors;
-        SizeChanged += (_, _) => { if (IsTall != _wasTall) { _wasTall = IsTall; RenderSelected(); } };
         var v = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = $"Version {v?.Major}.{v?.Minor}.{v?.Build} (not released)";
         _tray = new Tray(this);
@@ -58,7 +58,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await StartAsync();
         _gameTimer.Tick += async (_, _) => await CheckGameAsync();
         _saveTimer.Tick += (_, _) => LocalStore.SaveHistory(_hist);
-        Corner.Visibility = _settings.ShowMascot ? Visibility.Visible : Visibility.Collapsed;
+        UpdateDeputyColumn();
         HolidayCostume.Changed += OnHoliday;
         HolidayCostume.Start(() => _settings.HolidayCostumes);
         OnHoliday();
@@ -223,7 +223,7 @@ public partial class MainWindow : Window
     private static string Label(MainPart p) => p.Kind switch
     {
         "cpu" => "CPU",
-        "gpu" => "Graphics card",
+        "gpu" => MainParts.IsBuiltInGraphics(p.PartName) ? "Graphics in the CPU" : "Graphics card",
         "gpuHotSpot" => "Graphics card hot spot",
         "gpuMemory" => "Graphics card memory",
         "nvme" => "SSD",
@@ -315,6 +315,86 @@ public partial class MainWindow : Window
         await TempData.UpdateAsync();
     }
 
+    // ---------- Layout: windowed, full screen and tall (vertical monitor) ----------
+
+    private bool? _tallLayout;
+    private readonly Dictionary<FrameworkElement, Thickness> _sidebarMargins = new();
+
+    /// <summary>The window always fits the screen. On a vertical monitor it starts tall and uses most of the height.</summary>
+    private void FitToScreen()
+    {
+        var area = SystemParameters.WorkArea;
+        if (area.Height > area.Width)
+        {
+            Width = Math.Max(MinWidth, area.Width * 0.96);
+            Height = Math.Max(MinHeight, area.Height * 0.9);
+            return;
+        }
+        if (Width > area.Width) Width = Math.Max(MinWidth, area.Width * 0.96);
+        if (Height > area.Height) Height = Math.Max(MinHeight, area.Height * 0.92);
+    }
+
+    private void Root_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var tall = e.NewSize.Height > e.NewSize.Width;
+        if (tall == _tallLayout) return;
+        _tallLayout = tall;
+        UseTallLayout(tall);
+    }
+
+    /// <summary>Tall window: the sidebar becomes a top bar (its parts side by side, they wrap). Wide window: the normal sidebar.</summary>
+    private void UseTallLayout(bool tall)
+    {
+        FrameworkElement[] parts = { LogoBlock, NavScroll, SidebarFooter };
+        if (_sidebarMargins.Count == 0)
+            foreach (var p in parts) _sidebarMargins[p] = p.Margin;
+        SidebarDock.Children.Clear();
+        SidebarWrap.Children.Clear();
+        foreach (var p in parts)
+        {
+            p.Margin = tall ? new Thickness(0, 0, 28, 8) : _sidebarMargins[p];
+            if (tall) SidebarWrap.Children.Add(p);
+            else
+            {
+                DockPanel.SetDock(p, p == LogoBlock ? Dock.Top : p == SidebarFooter ? Dock.Bottom : Dock.Top);
+                if (p != NavScroll) SidebarDock.Children.Add(p);
+            }
+        }
+        if (!tall) SidebarDock.Children.Add(NavScroll); // last child fills the space
+        SidebarWrap.Visibility = tall ? Visibility.Visible : Visibility.Collapsed;
+        SidebarDock.Visibility = tall ? Visibility.Collapsed : Visibility.Visible;
+        Nav.Orientation = tall ? Orientation.Horizontal : Orientation.Vertical;
+        Nav.ItemWidth = tall ? double.NaN : 198;
+        NavScroll.VerticalScrollBarVisibility = tall ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        LogoBlock.Width = tall ? 230 : double.NaN;
+        SidebarFooter.Width = tall ? 200 : double.NaN;
+
+        Grid.SetRowSpan(SidebarBorder, tall ? 1 : 2);
+        Grid.SetColumnSpan(SidebarBorder, tall ? 2 : 1);
+        SidebarBorder.BorderThickness = tall ? new Thickness(0, 0, 0, 1) : new Thickness(0, 0, 1, 0);
+        Grid.SetRow(MainGrid, tall ? 1 : 0);
+        Grid.SetRowSpan(MainGrid, tall ? 1 : 2);
+        Grid.SetColumn(MainGrid, tall ? 0 : 1);
+        Grid.SetColumnSpan(MainGrid, tall ? 2 : 1);
+        RenderSelected();
+    }
+
+    /// <summary>On a narrow page area Deputy steps out, so the content and buttons keep their space.</summary>
+    private void Main_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var room = e.NewSize.Width >= 880;
+        if (room == _deputyRoom && e.PreviousSize.Width > 0) return;
+        _deputyRoom = room;
+        UpdateDeputyColumn();
+    }
+
+    private void UpdateDeputyColumn()
+    {
+        var show = _settings.ShowMascot && _deputyRoom;
+        DeputyColumn.Width = new GridLength(show ? 300 : 0);
+        Corner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     // ---------- Pages ----------
 
     private void BuildNav()
@@ -323,9 +403,7 @@ public partial class MainWindow : Window
         foreach (var page in Pages.All)
         {
             if (page.Name == "Settings") continue; // opens from the gear button
-            var label = new StackPanel();
-            label.Children.Add(new TextBlock { Text = page.Name, FontSize = 15, FontWeight = FontWeights.SemiBold });
-            label.Children.Add(new TextBlock { Text = page.Western, FontSize = 11, Foreground = Views.Res("SandBrush"), FontFamily = (System.Windows.Media.FontFamily)FindResource("TitleFont") });
+            var label = new TextBlock { Text = page.Name, FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
             var button = new RadioButton { Content = label, GroupName = "Nav", Style = (Style)FindResource("NavButton"), ToolTip = page.Tip };
             var p = page;
             button.Checked += (_, _) => ShowPage(p, sayHello: !first);
@@ -652,7 +730,7 @@ public partial class MainWindow : Window
         b.Click += (_, _) =>
         {
             _settings.ShowMascot = !_settings.ShowMascot; _settings.Save();
-            Corner.Visibility = _settings.ShowMascot ? Visibility.Visible : Visibility.Collapsed;
+            UpdateDeputyColumn();
             RenderSelected();
         };
         body.Children.Add(b);

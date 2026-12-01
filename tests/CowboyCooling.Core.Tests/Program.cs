@@ -143,7 +143,7 @@ static class PartTests
     public static void ModelMatchIsExact()
     {
         var cpu = PartList.Parse(Data("temps/parts/cpu.json"));
-        Check(cpu.Find("AMD Ryzen 7 7800X3D 8-Core Processor")?.MaxC == 89, "7800X3D is 89");
+        Check(cpu.Find("AMD Ryzen 7 9800X3D 8-Core Processor")?.MaxC == 95, "9800X3D is 95");
         Check(cpu.Find("AMD Ryzen 7 5800X 8-Core Processor")?.MaxC == 90, "5800X is 90");
         Check(cpu.Find("AMD Ryzen 7 5800X3D 8-Core Processor")?.MaxC == 90, "5800X3D is 90");
         Check(cpu.Find("13th Gen Intel(R) Core(TM) i9-13900K")?.MaxC == 100, "13900K is 100");
@@ -182,13 +182,13 @@ static class PartTests
     {
         var g = General();
         var cpu = PartList.Parse(Data("temps/parts/cpu.json"));
-        var offline = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 7800X3D", null, null);
+        var offline = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 9800X3D", null, null);
         Check(offline.Source == LimitSource.GeneralEstimate, "offline = general estimate");
         var reported = PartLimitResolver.Resolve(g, "cpu", "Unknown CPU", cpu, 105);
         Check(reported.Source == LimitSource.PartReported && reported.Lines.Danger == 100, "part limit");
-        var model = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 7800X3D", cpu, 105);
-        Check(model.Source == LimitSource.ModelDatabase && model.Lines.Danger == 84, "model list wins over part report");
-        var user = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 7800X3D", cpu, null, new ThresholdSet(60, 70, 80));
+        var model = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 9800X3D", cpu, 105);
+        Check(model.Source == LimitSource.ModelDatabase && model.Lines.Danger == 90, "model list wins over part report");
+        var user = PartLimitResolver.Resolve(g, "cpu", "AMD Ryzen 7 9800X3D", cpu, null, new ThresholdSet(60, 70, 80));
         Check(user.Source == LimitSource.User, "user lines win");
         var hdd = PartLimitResolver.Resolve(g, "hdd", "Disk", null, 70);
         Check(hdd.Source == LimitSource.GeneralEstimate, "hdd has no part-limit rule");
@@ -198,9 +198,9 @@ static class PartTests
     {
         var r = new List<CowboyCooling.Core.Sensors.SensorReading>
         {
-            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "AMD Ryzen 7 7800X3D", "t1", CowboyCooling.Core.Sensors.ValueType.Temperature, "Core (Tctl/Tdie)", 61, 40, 70),
-            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "AMD Ryzen 7 7800X3D", "t2", CowboyCooling.Core.Sensors.ValueType.Temperature, "CCD1 (Tdie)", 58, 40, 70),
-            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "AMD Ryzen 7 7800X3D", "l1", CowboyCooling.Core.Sensors.ValueType.Load, "CPU Total", 12, 1, 90),
+            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "Some CPU", "t1", CowboyCooling.Core.Sensors.ValueType.Temperature, "Core (Tctl/Tdie)", 61, 40, 70),
+            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "Some CPU", "t2", CowboyCooling.Core.Sensors.ValueType.Temperature, "CCD1 (Tdie)", 58, 40, 70),
+            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "Some CPU", "l1", CowboyCooling.Core.Sensors.ValueType.Load, "CPU Total", 12, 1, 90),
             new("gpu0", CowboyCooling.Core.Sensors.PartType.Gpu, "Graphics card", "g1", CowboyCooling.Core.Sensors.ValueType.Temperature, "GPU Hot Spot", 70, 30, 80),
             new("gpu0", CowboyCooling.Core.Sensors.PartType.Gpu, "Graphics card", "g2", CowboyCooling.Core.Sensors.ValueType.Temperature, "GPU Core", 55, 30, 70),
             new("nvme0", CowboyCooling.Core.Sensors.PartType.Storage, "Some NVMe drive", "s1", CowboyCooling.Core.Sensors.ValueType.Temperature, "Composite Temperature", 41, 35, 50),
@@ -211,6 +211,27 @@ static class PartTests
         Check(main[1].TempC == 55, "GPU Core, not hot spot");
         Check(main[2].Kind == "nvme" && main[2].TempC == 41, "nvme composite");
         Check(CowboyCooling.Core.Sensors.MainParts.GpuExtras(r).Single().Kind == "gpuHotSpot", "hot spot extra");
+    }
+
+    public static void ZeroDegreesIsNoReading()
+    {
+        var r = new List<CowboyCooling.Core.Sensors.SensorReading>
+        {
+            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "Some CPU", "t1", CowboyCooling.Core.Sensors.ValueType.Temperature, "Core (Tctl/Tdie)", 0, 0, 0),
+        };
+        Check(CowboyCooling.Core.Sensors.MainParts.Pick(r)[0].TempC is null, "0 C without admin is not a reading");
+    }
+
+    public static void BuiltInGraphicsNames()
+    {
+        Func<string, bool> b = CowboyCooling.Core.Sensors.MainParts.IsBuiltInGraphics;
+        Check(b("AMD Radeon(TM) Graphics"), "AMD iGPU");
+        Check(b("AMD Radeon 780M"), "780M");
+        Check(b("Intel(R) UHD Graphics 770"), "UHD");
+        Check(b("Intel(R) Iris(R) Xe Graphics"), "Iris");
+        Check(!b("NVIDIA GeForce RTX 4070"), "NVIDIA card");
+        Check(!b("AMD Radeon RX 7900 XTX"), "AMD card");
+        Check(!b("Intel(R) Arc(TM) A770 Graphics"), "Arc card");
     }
 }
 

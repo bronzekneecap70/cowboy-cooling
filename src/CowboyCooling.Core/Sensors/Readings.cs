@@ -62,6 +62,30 @@ public static class MainParts
         }
     }
 
+    /// <summary>
+    /// A temperature of 0 °C or less is not a real reading: Windows gives 0 when the program may not read the sensor
+    /// (for example the CPU without admin rights). Such a part shows "no temperature", never "0 °C OK".
+    /// </summary>
+    public static bool IsReal(double? tempC) => tempC is > 0 and < 150;
+
+    /// <summary>
+    /// True for graphics that are built into the CPU (for example "AMD Radeon(TM) Graphics" or "Intel(R) UHD Graphics"),
+    /// so the Dashboard can name them apart from the graphics card.
+    /// </summary>
+    public static bool IsBuiltInGraphics(string name)
+    {
+        var n = name.Trim();
+        if (n.Contains("Radeon", StringComparison.OrdinalIgnoreCase))
+            return n.EndsWith("Radeon(TM) Graphics", StringComparison.OrdinalIgnoreCase)
+                || n.EndsWith("Radeon Graphics", StringComparison.OrdinalIgnoreCase)
+                || System.Text.RegularExpressions.Regex.IsMatch(n, @"Radeon\s*(\(TM\)\s*)?(Vega\s*\d*|\d{3}M)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (n.Contains("Intel", StringComparison.OrdinalIgnoreCase))
+            return n.Contains("UHD", StringComparison.OrdinalIgnoreCase) || n.Contains("Iris", StringComparison.OrdinalIgnoreCase)
+                || n.Contains("HD Graphics", StringComparison.OrdinalIgnoreCase)
+                || (n.EndsWith("Graphics", StringComparison.OrdinalIgnoreCase) && !n.Contains("Arc", StringComparison.OrdinalIgnoreCase));
+        return false;
+    }
+
     private static bool IsSsdName(string name) =>
         name.Contains("SSD", StringComparison.OrdinalIgnoreCase) || name.Contains("Solid", StringComparison.OrdinalIgnoreCase);
 
@@ -75,10 +99,10 @@ public static class MainParts
         SensorReading? temp = null;
         foreach (var name in tempNames)
         {
-            temp = list.FirstOrDefault(r => r.Type == ValueType.Temperature && r.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && r.Value is not null);
+            temp = list.FirstOrDefault(r => r.Type == ValueType.Temperature && r.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && IsReal(r.Value));
             if (temp is not null) break;
         }
-        temp ??= list.FirstOrDefault(r => r.Type == ValueType.Temperature && r.Value is not null
+        temp ??= list.FirstOrDefault(r => r.Type == ValueType.Temperature && IsReal(r.Value)
                                           && !r.Name.Contains("TjMax", StringComparison.OrdinalIgnoreCase)
                                           && !r.Name.Contains("Distance", StringComparison.OrdinalIgnoreCase));
         var load = list.FirstOrDefault(r => r.Type == ValueType.Load && r.Name.Equals(loadName, StringComparison.OrdinalIgnoreCase))?.Value;

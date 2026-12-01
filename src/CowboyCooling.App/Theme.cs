@@ -47,16 +47,20 @@ public static class Theme
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { return false; }
     }
 
+    /// <summary>
+    /// Puts a NEW brush in each resource slot. All XAML uses DynamicResource, so every screen changes at once.
+    /// Brushes are never changed in place: a brush in use can be frozen or shared, and changing it then throws.
+    /// </summary>
     public static void Apply(bool light)
     {
+        var resources = Application.Current.Resources;
         foreach (var (key, hex) in light ? Light : Dark)
         {
-            var color = (Color)ColorConverter.ConvertFromString(hex);
-            if (Application.Current.Resources[key] is SolidColorBrush { IsFrozen: false } brush) brush.Color = color;
-            else Application.Current.Resources[key] = new SolidColorBrush(color);
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            brush.Freeze();
+            resources[key] = brush;
         }
-        // Night sky (moon and stars) in dark colors, setting sun in light colors.
-        Application.Current.Resources["MoonVisibility"] = light ? Visibility.Collapsed : Visibility.Visible;
-        Application.Current.Resources["SunVisibility"] = light ? Visibility.Visible : Visibility.Collapsed;
+        resources["MoonVisibility"] = light ? Visibility.Collapsed : Visibility.Visible;
+        resources["SunVisibility"] = light ? Visibility.Visible : Visibility.Collapsed;
     }
 }

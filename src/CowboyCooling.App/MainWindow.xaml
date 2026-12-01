@@ -2,23 +2,39 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:CowboyCooling.App.Controls"
-        Title="Cowboy Cooling" Width="1180" Height="780" MinWidth="900" MinHeight="620"
+        Title="Cowboy Cooling" Width="1280" Height="820" MinWidth="720" MinHeight="560"
         Background="{DynamicResource BgBrush}" Icon="pack://application:,,,/Assets/app.ico"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
-    <Grid>
+    <Grid x:Name="RootGrid" SizeChanged="Root_SizeChanged">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="230"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-        <!-- Sidebar: 6 tabs. Settings opens from the gear next to the network switch. -->
-        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="18,20,18,16">
-                    <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="22"/>
-                    <TextBlock Text="Keep it cool, partner." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
-                    <!-- Network switch (every new copy starts Offline) and the Settings gear next to it: the same in every Pixel Posse app. -->
-                    <WrapPanel Margin="0,12,0,0">
+        <!-- Sidebar (same frame as Settings Sensei). A tall window turns it into a top bar. -->
+        <Border x:Name="SidebarBorder" Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource SidebarBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+            <Grid>
+                <WrapPanel x:Name="SidebarWrap" Margin="16,14,16,8" Visibility="Collapsed"/>
+                <DockPanel x:Name="SidebarDock" Margin="16,22,16,14" LastChildFill="True">
+                    <StackPanel x:Name="LogoBlock" DockPanel.Dock="Top">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <c:PixelSprite Frame="deputy_ok" Scale="1" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="Cowboy Cooling" Style="{StaticResource TitleText}" FontSize="21" TextWrapping="Wrap"/>
+                                <TextBlock Text="Keep it cool, partner." Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Grid>
+                        <!-- Network switch (every new copy starts Offline) and the Settings gear next to it: the same in every Pixel Posse app. -->
+                        <WrapPanel Margin="0,12,0,0">
                         <Button x:Name="NetButton" Click="OnNetwork" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Padding="10,4" FontSize="12">
                             <StackPanel Orientation="Horizontal">
                                 <Ellipse x:Name="NetDot" Width="9" Height="9" Margin="0,0,7,0" VerticalAlignment="Center"/>
@@ -53,86 +69,88 @@
                                 </Path.Data>
                             </Path>
                         </Button>
-                    </WrapPanel>
-                </StackPanel>
-                <TextBlock DockPanel.Dock="Bottom" x:Name="VersionText" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="18,8,18,14"/>
-                <WrapPanel DockPanel.Dock="Bottom" Margin="14,8,14,0">
-                    <Button Content="Watch strip" Click="OnStrip" Style="{StaticResource GhostButton}" Margin="0,0,6,6" Padding="10,5" FontSize="12"
-                            ToolTip="Opens or closes a small window, always on top, with only the live temperatures. Good for a second or vertical monitor while you play."/>
-                </WrapPanel>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel x:Name="Nav"/>
-                </ScrollViewer>
-            </DockPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="SidebarFooter" DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <Button Content="Watch strip" Click="OnStrip" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="10,5" FontSize="12"
+                                ToolTip="Opens or closes a small window, always on top, with only the live temperatures. Good for a second or vertical monitor while you play."/>
+                        <TextBlock x:Name="VersionText" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,22,0,0">
+                        <WrapPanel x:Name="Nav" Orientation="Vertical"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
         </Border>
 
-        <!-- Content: page title, subtabs, and a bottom row for Deputy (he never covers buttons). -->
-        <!-- Normal sky. Hidden while a holiday sky shows. -->
-        <Grid x:Name="NormalSky" Grid.Column="1" IsHitTestVisible="False">
-            <!-- Dark theme: crescent moon and small pixel stars above the mesas. -->
-            <Canvas Width="420" Height="230" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,250,40"
-                    IsHitTestVisible="False" Visibility="{DynamicResource MoonVisibility}">
-                <Ellipse Canvas.Left="120" Canvas.Top="40" Width="150" Height="150" Fill="{DynamicResource CardBrush}" Opacity="0.9"/>
-                <Ellipse Canvas.Left="150" Canvas.Top="70" Width="90" Height="90" Fill="{DynamicResource DesertSandBrush}"/>
-                <Ellipse Canvas.Left="174" Canvas.Top="58" Width="90" Height="90" Fill="{DynamicResource BgBrush}"/>
-                <Rectangle Canvas.Left="30" Canvas.Top="30" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
-                <Rectangle Canvas.Left="90" Canvas.Top="120" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
-                <Rectangle Canvas.Left="300" Canvas.Top="20" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
-                <Rectangle Canvas.Left="360" Canvas.Top="90" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
-                <Rectangle Canvas.Left="270" Canvas.Top="150" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
-                <Rectangle Canvas.Left="10" Canvas.Top="160" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
-            </Canvas>
-            <!-- Light theme: setting sun behind the mesas, to the left of Deputy. -->
-            <Grid Width="150" Height="150" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,330,10" IsHitTestVisible="False"
-                  Visibility="{DynamicResource SunVisibility}">
-                <Ellipse Fill="{DynamicResource PeachBrush}" Opacity="0.15" Margin="-24"/>
-                <Grid>
-                    <Grid.Clip><EllipseGeometry Center="75,75" RadiusX="75" RadiusY="75"/></Grid.Clip>
-                    <Rectangle Fill="{DynamicResource PeachBrush}"/>
-                    <Rectangle Fill="{DynamicResource SandBrush}" Height="6" VerticalAlignment="Top" Margin="0,78,0,0"/>
-                    <Rectangle Fill="{DynamicResource SandBrush}" Height="9" VerticalAlignment="Top" Margin="0,94,0,0"/>
-                    <Rectangle Fill="{DynamicResource SandBrush}" Height="12" VerticalAlignment="Top" Margin="0,113,0,0"/>
+        <!-- Page area: content on the left, Deputy and Chilly Filly in their own column on the right (they never cover buttons). -->
+        <Grid x:Name="MainGrid" Grid.Column="1" Grid.RowSpan="2" SizeChanged="Main_SizeChanged">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="DeputyColumn" Width="300"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Flat mesa and butte horizon along the bottom. -->
+            <Path Grid.ColumnSpan="2" VerticalAlignment="Bottom" Height="80" Stretch="Fill" IsHitTestVisible="False" Fill="{DynamicResource MesaBrush}"
+                  Data="M0,100 L0,70 L60,70 L70,62 L150,62 L160,70 L260,70 L268,40 L276,34 L330,34 L338,40 L346,70 L470,70 L478,55 L560,55 L568,70 L700,70 L708,20 L716,14 L748,14 L756,20 L764,70 L880,70 L888,58 L990,58 L998,70 L1000,70 L1000,100 Z"/>
+            <!-- Normal sky above Deputy. Hidden while a holiday sky shows. -->
+            <Grid x:Name="NormalSky" Grid.Column="1" IsHitTestVisible="False">
+                <!-- Dark theme: crescent moon and small pixel stars above the mesas. -->
+                <Viewbox Width="240" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,30,0,0" IsHitTestVisible="False" Visibility="{DynamicResource MoonVisibility}">
+                <Canvas Width="420" Height="230">
+                    <Ellipse Canvas.Left="120" Canvas.Top="40" Width="150" Height="150" Fill="{DynamicResource CardBrush}" Opacity="0.9"/>
+                    <Ellipse Canvas.Left="150" Canvas.Top="70" Width="90" Height="90" Fill="{DynamicResource DesertSandBrush}"/>
+                    <Ellipse Canvas.Left="174" Canvas.Top="58" Width="90" Height="90" Fill="{DynamicResource BgBrush}"/>
+                    <Rectangle Canvas.Left="30" Canvas.Top="30" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
+                    <Rectangle Canvas.Left="90" Canvas.Top="120" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+                    <Rectangle Canvas.Left="300" Canvas.Top="20" Width="4" Height="4" Fill="{DynamicResource PeachBrush}"/>
+                    <Rectangle Canvas.Left="360" Canvas.Top="90" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+                    <Rectangle Canvas.Left="270" Canvas.Top="150" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+                    <Rectangle Canvas.Left="10" Canvas.Top="160" Width="3" Height="3" Fill="{DynamicResource PeachBrush}"/>
+                </Canvas>
+                </Viewbox>
+                <!-- Light theme: setting sun behind the mesas, to the left of Deputy. -->
+                <Grid Width="150" Height="150" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" IsHitTestVisible="False"
+                      Visibility="{DynamicResource SunVisibility}">
+                    <Ellipse Fill="{DynamicResource PeachBrush}" Opacity="0.15" Margin="-24"/>
+                    <Grid>
+                        <Grid.Clip><EllipseGeometry Center="75,75" RadiusX="75" RadiusY="75"/></Grid.Clip>
+                        <Rectangle Fill="{DynamicResource PeachBrush}"/>
+                        <Rectangle Fill="{DynamicResource SandBrush}" Height="6" VerticalAlignment="Top" Margin="0,78,0,0"/>
+                        <Rectangle Fill="{DynamicResource SandBrush}" Height="9" VerticalAlignment="Top" Margin="0,94,0,0"/>
+                        <Rectangle Fill="{DynamicResource SandBrush}" Height="12" VerticalAlignment="Top" Margin="0,113,0,0"/>
+                    </Grid>
                 </Grid>
             </Grid>
-        </Grid>
-        <!-- Flat mesa and butte horizon along the bottom of the page area. -->
-        <Path Grid.Column="1" VerticalAlignment="Bottom" Height="110" Stretch="Fill" IsHitTestVisible="False" Fill="{DynamicResource MesaBrush}"
-              Data="M0,100 L0,70 L60,70 L70,62 L150,62 L160,70 L260,70 L268,40 L276,34 L330,34 L338,40 L346,70 L470,70 L478,55 L560,55 L568,70 L700,70 L708,20 L716,14 L748,14 L756,20 L764,70 L880,70 L888,58 L990,58 L998,70 L1000,70 L1000,100 Z"/>
-        <!-- Holiday sky and props (Halloween, Christmas, ...), drawn in code from the PC clock. -->
-        <Grid x:Name="HolidaySky" Grid.Column="1" IsHitTestVisible="False"/>
-        <Grid Grid.Column="1" Margin="28,20,20,8">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+            <!-- Holiday sky and props (Halloween, Christmas, ...), drawn in code from the PC clock. -->
+            <Grid x:Name="HolidaySky" Grid.ColumnSpan="2" IsHitTestVisible="False"/>
 
-            <StackPanel Grid.Row="0" Margin="0,0,0,14">
-                <TextBlock x:Name="PageTitle" Style="{StaticResource TitleText}" FontSize="28"/>
-                <TextBlock x:Name="PageWestern" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,2,0,0"/>
-            </StackPanel>
-
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                <TabControl x:Name="SubTabs"/>
-            </ScrollViewer>
-
-            <Grid Grid.Row="2">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Bottom" Margin="0,0,16,8" Padding="12,8">
-                    <WrapPanel>
-                        <TextBlock Text="Town status: " Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
-                        <ContentControl x:Name="StatusTag" Margin="4,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="StatusText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Text="Starting the sensors..."/>
-                    </WrapPanel>
-                </Border>
-                <c:DeputyCorner x:Name="Corner" Grid.Column="1"/>
+            <Grid Grid.Column="0" Margin="28,22,20,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                    <TextBlock x:Name="PageTitle" Style="{StaticResource TitleText}" FontSize="28" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="PageWestern" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,2,0,0"/>
+                </StackPanel>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <TabControl x:Name="SubTabs"/>
+                </ScrollViewer>
+            <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,10,0,0" Padding="12,8">
+                <WrapPanel>
+                    <TextBlock Text="Town status: " Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                    <ContentControl x:Name="StatusTag" Margin="4,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Text="Starting the sensors..."/>
+                </WrapPanel>
+            </Border>
             </Grid>
+
+            <c:DeputyCorner x:Name="Corner" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,14,10"/>
         </Grid>
 
-        <UniformGrid Grid.ColumnSpan="2" Columns="4" Height="4" VerticalAlignment="Top" Panel.ZIndex="10" IsHitTestVisible="False">
+        <UniformGrid Grid.ColumnSpan="2" Grid.RowSpan="2" Columns="4" Height="4" VerticalAlignment="Top" Panel.ZIndex="10" IsHitTestVisible="False">
             <Rectangle Fill="#3FC1B0"/>
             <Rectangle Fill="#D9692B"/>
             <Rectangle Fill="#F2B48C"/>

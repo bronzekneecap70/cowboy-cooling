@@ -72,7 +72,7 @@ public sealed class PartList
         return Regex.Replace(s, @"\s+", " ").Trim();
     }
 
-    // "ryzen 7 7800x3d" must not match "ryzen 7 7800x" (and "i9-13900k" must not match "i9-13900ks").
+    // "ryzen 7 9800x3d" must not match "ryzen 7 9800x" (and "i9-13900k" must not match "i9-13900ks").
     private static bool ContainsWord(string name, string key)
     {
         var i = name.IndexOf(key, StringComparison.Ordinal);
