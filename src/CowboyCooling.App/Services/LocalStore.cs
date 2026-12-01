@@ -19,6 +19,7 @@ public static class LocalStore
     private static string RoundupFile => Path.Combine(AppData.Folder, "roundups.json");
     private static string DustFile => Path.Combine(AppData.Folder, "dust.json");
     private static string SnapshotFile => Path.Combine(AppData.Folder, "snapshots.json");
+    private static string BadgeFile => Path.Combine(AppData.Folder, "badges.json");
 
     public static TempHistory LoadHistory() => Load<TempHistory>(HistoryFile) ?? new TempHistory();
     public static void SaveHistory(TempHistory h) => Save(HistoryFile, h);
@@ -34,6 +35,9 @@ public static class LocalStore
 
     public static List<Snapshot> LoadSnapshots() => Load<List<Snapshot>>(SnapshotFile) ?? new List<Snapshot>();
     public static void SaveSnapshots(List<Snapshot> list) => Save(SnapshotFile, list);
+
+    public static BadgeBook LoadBadges() => Load<BadgeBook>(BadgeFile) ?? new BadgeBook();
+    public static void SaveBadges(BadgeBook b) => Save(BadgeFile, b);
 
     private static T? Load<T>(string path) where T : class
     {

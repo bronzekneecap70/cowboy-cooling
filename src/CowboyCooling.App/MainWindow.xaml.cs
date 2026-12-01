@@ -103,6 +103,7 @@ public partial class MainWindow : Window
         _saveTimer.Start();
         await TickAsync();
         CheckRoundup();
+        BadgeDay();
         if (ShotsMode) { await TakeLayoutShotsAsync(); return; }
         if (_settings.WatchStrip) ToggleStrip(true);
         AskForAdminOnce();
@@ -158,7 +159,7 @@ public partial class MainWindow : Window
                 _rodeo.Add(Label(p), tc, level >= AlertLevel.Hot, now, (now - _lastTick).TotalSeconds);
             }
         }
-        if (now.Date != _lastTick.Date && _lastTick != default) CheckRoundup(); // the program ran past midnight
+        if (now.Date != _lastTick.Date && _lastTick != default) { CheckRoundup(); BadgeDay(); } // the program ran past midnight
         _lastTick = now;
 
         // New Hot or Danger events: wanted poster, Deputy speaks, Danger gives a Windows notice.
@@ -169,6 +170,7 @@ public partial class MainWindow : Window
             {
                 _posters.Insert(0, (now, Label(p), t, level));
                 _roundups.CountAlert(now, level);
+                if (level == AlertLevel.Danger) { _badges.Danger(now); if (!ShotsMode) LocalStore.SaveBadges(_badges); }
                 LocalStore.SaveRoundups(_roundups);
                 Corner.Say(level == AlertLevel.Danger
                     ? $"Danger, partner! Your {LowerLabel(p)} is at {Temperature.Format(t, _settings.Unit)}. Close heavy programs and check the fans."
@@ -233,6 +235,7 @@ public partial class MainWindow : Window
             _strip.Closed += (_, _) => { _strip = null; if (IsLoaded && !_closing) { _settings.WatchStrip = false; _settings.Save(); RenderSelected(); } };
             _strip.Show();
             Evaluate();
+            if (!ShotsMode) AwardOne("night");
         }
         else if (!open) _strip?.Close();
         _settings.WatchStrip = open; _settings.Save();
@@ -297,6 +300,7 @@ public partial class MainWindow : Window
         LocalStore.SaveRodeos(_rodeos);
         var hottest = report.Parts.OrderByDescending(p => p.MaxC).First();
         Corner.Say($"Good ride, partner. The hottest part was the {InSentence(hottest.Label)} at {Temperature.Format(hottest.MaxC, _settings.Unit)}.");
+        Award(_badges.AfterRodeo(report, DateTime.Now));
         RenderSelected();
     }
 
@@ -348,7 +352,9 @@ public partial class MainWindow : Window
     /// </summary>
     private bool RelaunchWithAdminIfChosen()
     {
-        if (!_settings.StartWithAdmin || SensorService.IsAdmin || ShotsMode) return false;
+        // "--no-admin": test runs while the owner is away never show a Windows admin prompt (ground rule 17).
+        var noAdmin = Environment.GetCommandLineArgs().Any(a => a.Equals("--no-admin", StringComparison.OrdinalIgnoreCase));
+        if (!_settings.StartWithAdmin || SensorService.IsAdmin || ShotsMode || noAdmin) return false;
         if (!StartElevated()) return false;
         Application.Current.Shutdown();
         return true;
@@ -537,6 +543,7 @@ public partial class MainWindow : Window
         ("Alerts", "Active Now") => ActiveAlerts(),
         ("Alerts", "Past Alerts") => PastAlerts(),
         ("Alerts", "Fix My Cooling") => FixMyCooling(),
+        ("Dashboard", "Sheriff Badges") => SheriffBadges(),
         ("Dashboard", "Last Rodeo") => _rodeos.Count == 0 ? RodeoEmpty() : RodeoCard(_rodeos[0]),
         ("History", "Last Hour") => HistoryView(k => _hist.LastHour(k, DateTime.Now), "HH:mm"),
         ("History", "Today") => HistoryView(k => _hist.Today(k, DateTime.Now), "HH:mm"),

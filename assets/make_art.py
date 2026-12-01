@@ -41,6 +41,8 @@ PAL = {  # Desert Night
     "V": (108, 160, 92),    # cactus green
     "v": (72, 118, 66),     # cactus shadow
     "P": (227, 150, 170),   # pink nose
+    "L": (120, 128, 144),   # locked badge (dull grey)
+    "l": (88, 96, 112),     # locked badge shadow
 }
 
 
@@ -338,6 +340,56 @@ def preview():
     sheet.save(os.path.join(HERE, "art_preview.png"))
 
 
+# Sheriff badges: a six-point sheriff star with ball tips and a 5 x 5 sign in the middle.
+BADGE_SIGNS = {
+    "ride":    ["K...K", "K...K", "K...K", ".K.K.", "..K.."],   # horseshoe
+    "rodeo":   [".KKK.", "K.K.K", "KKKKK", "K.K.K", ".KKK."],   # game pad
+    "week":    ["KKKKK", "....K", "...K.", "..K..", "..K.."],   # 7
+    "month":   ["K.K.K", ".KKK.", "KKKKK", ".KKK.", "K.K.K"],   # snowflake
+    "night":   [".KK..", "KK...", "KK...", "KK...", ".KK.."],   # moon
+    "clean":   ["....K", "...K.", "..K..", "KKK..", "KKK.."],   # broom
+    "photo":   [".K...", "KKKKK", "K.K.K", "KK.KK", "KKKKK"],   # camera
+    "marathon": [".KKK.", "K.K.K", "K.KKK", "K...K", ".KKK."],  # clock
+    "ice":     ["..K..", ".KKK.", "KKKKK", "KKKKK", ".KKK."],   # drop
+    "boss":    [".KKK.", ".KKK.", "KKKKK", ".....", "....."],   # hat
+}
+
+
+def badge(sign, locked=False):
+    """A sheriff badge, 24 x 24. Gold when earned, dull grey when locked."""
+    import math
+    c = Canvas(24, 24)
+    face, shade = ("L", "l") if locked else ("G", "g")
+    cx, cy = 11.5, 12.0
+    pts = []
+    for i in range(12):
+        a = math.pi / 2 + i * math.pi / 6
+        rad = 10.0 if i % 2 == 0 else 6.4
+        pts.append((cx + rad * math.cos(a), cy - rad * math.sin(a)))
+
+    def inside(x, y):
+        hit = False
+        for i in range(len(pts)):
+            (x0, y0), (x1, y1) = pts[i], pts[i - 1]
+            if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+                hit = not hit
+        return hit
+    for y in range(24):
+        for x in range(24):
+            if inside(x + 0.5, y + 0.5):
+                c.p(x, y, shade if x + 0.5 > cx + 3 or y + 0.5 > cy + 4 else face)
+    for i in range(0, 12, 2):                   # ball tips
+        bx, by = pts[i]
+        bx, by = int(round(cx + 10.4 * (bx - cx) / 10.0)), int(round(cy + 10.4 * (by - cy) / 10.0))
+        c.r(bx - 1, by - 1, bx, by, face)
+    c.outline()
+    for y, row in enumerate(BADGE_SIGNS[sign]):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                c.p(9 + x, 10 + y, "l" if locked else "M")
+    return c
+
+
 FRAMES = {
     "deputy_ok": lambda: deputy("ok"),
     "deputy_idle": lambda: deputy("ok", bounce=1),
@@ -359,6 +411,8 @@ FRAMES = {
     "tumble2": lambda: tumbleweed(2),
     "tumble3": lambda: tumbleweed(3),
     "cactus": lambda: cactus(),
+    **{f"badge_{k}": (lambda kk: (lambda: badge(kk)))(k) for k in BADGE_SIGNS},
+    "badge_locked": lambda: badge("boss", locked=True),
 }
 
 

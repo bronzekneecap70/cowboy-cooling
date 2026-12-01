@@ -14,6 +14,7 @@ public static class Pages
         {
             new SubPage("Overview", "One card per main part: big temperature, level color and word, load %, and a 60-second line."),
             new SubPage("Last Rodeo", "A short report of the last game session: highest and average temperatures, any throttling, and how long you played."),
+            new SubPage("Sheriff Badges", "Ten pixel badges for good habits, for example a week with no Danger alert."),
         }),
         new Page("My Parts", "The Stable", "Your parts list: name, model, speed and size.", new[]
         {

@@ -35,6 +35,7 @@ public partial class MainWindow
         if (_snapshots.Count > SnapshotRecorder.Keep) _snapshots.RemoveRange(SnapshotRecorder.Keep, _snapshots.Count - SnapshotRecorder.Keep);
         if (!ShotsMode) LocalStore.SaveSnapshots(_snapshots);
         _snapBefore = _snapshots.Count > 1 ? 1 : -1; _snapAfter = 0;
+        if (_snapshots.Any(x => x.Name == "Before") && _snapshots.Any(x => x.Name == "After") && !ShotsMode) AwardOne("photo");
         Log.Info($"Snapshot saved: {snap.Parts.Count} parts, {snap.Fans.Count} fans");
         Corner.Say(_snapshots.Count > 1 ? "Snapshot saved, partner. Look at History > Snapshots to compare." : "Snapshot saved, partner. Take the next one after the change.");
     }

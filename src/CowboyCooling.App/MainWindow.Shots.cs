@@ -63,12 +63,35 @@ public partial class MainWindow
         Evaluate();
         await Task.Delay(1200);
         if (_strip is { } strip2) Save(Path.Combine(folder, "4-watch-strip-open.png"), strip2);
+        // The new pages of this build (windowed).
+        foreach (var (page, sub, file) in new[]
+        {
+            ("Dashboard", "Sheriff Badges", "5-badges"), ("History", "Daily Roundups", "5-daily-roundups"), ("History", "Snapshots", "5-snapshots"),
+            ("Alerts", "Fix My Cooling", "5-fix-my-cooling"), ("Drive Health", "Health", "5-drive-health"), ("Settings", "Mascot and Sounds", "5-settings-mascot"),
+        })
+        {
+            ShowForShot(page, sub);
+            await Task.Delay(1200);
+            Save(Path.Combine(folder, file + ".png"), this);
+        }
         _settings.OpenGroups = openDash;
         _settings.OpenStripGroups = openStrip;
         if (!hadStrip) ToggleStrip(false);
         _settings.Save();
         Log.Info("Layout shots saved");
         Close();
+    }
+
+    private void ShowForShot(string page, string sub)
+    {
+        if (page == "Settings") OnSettings(this, new RoutedEventArgs());
+        else
+        {
+            if (Nav.Children.OfType<RadioButton>().FirstOrDefault(r => r.Content is TextBlock { Text: var t } && t == page) is { } button) button.IsChecked = true;
+            ShowPage(Pages.All.First(p => p.Name == page), sayHello: false);
+        }
+        SubTabs.SelectedItem = SubTabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag is SubPage s && s.Name == sub) ?? SubTabs.SelectedItem;
+        RenderSelected();
     }
 
     private void ShowDashboardForShot()

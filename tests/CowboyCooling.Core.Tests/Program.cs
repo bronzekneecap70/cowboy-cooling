@@ -379,6 +379,21 @@ static class HistoryTests
         Check(DriveHealthCheck.Evaluate(D(DriveVerdict.Unknown, null)).Level == DriveVerdict.Unknown, "nothing readable");
     }
 
+    public static void BadgesAreEarnedOnce()
+    {
+        var b = new CowboyCooling.Core.History.BadgeBook();
+        Check(b.Award("ride", T0) && !b.Award("ride", T0), "once");
+        Check(!b.Award("no-such-badge", T0), "unknown id");
+        for (var d = 0; d < 6; d++) Check(b.SeeDay(T0.AddDays(d)).Count == 0, "not yet");
+        Check(b.SeeDay(T0.AddDays(6)).SequenceEqual(new[] { "week" }), "Cool Week on day 7");
+        b.Danger(T0.AddDays(6));
+        for (var d = 7; d < 30; d++) b.SeeDay(T0.AddDays(d));
+        Check(b.Earned.ContainsKey("boss") && !b.Earned.ContainsKey("month"), "Trail Boss at 30 days, Cool Month not after a Danger");
+        var game = new CowboyCooling.Core.History.RodeoReport("g", T0, T0.AddHours(3), new() { new("CPU", 70, 60, 0) });
+        Check(b.AfterRodeo(game, T0).SequenceEqual(new[] { "rodeo", "marathon", "ice" }), "rodeo badges");
+        Check(CowboyCooling.Core.History.BadgeBook.All.Length == 10, "ten badges");
+    }
+
     public static void GameDetection()
     {
         Check(CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe"), "steam game");

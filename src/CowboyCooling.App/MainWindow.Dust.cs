@@ -79,6 +79,7 @@ public partial class MainWindow
         cleaned.Click += (_, _) =>
         {
             _dust.MarkCleaned(DateTime.Now); LocalStore.SaveDust(_dust);
+            AwardOne("clean");
             MessageDialog.Show(this, "Saved", "Good work, partner. I start a new compare from today. Your old dust notes no longer count.");
             RenderSelected();
         };
