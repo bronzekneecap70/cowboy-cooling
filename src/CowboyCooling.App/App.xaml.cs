@@ -11,6 +11,7 @@ public partial class App : Application
     public App()
     {
         DispatcherUnhandledException += OnUiError;
+        Theme.HookTitleBars();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => WriteCrashLog(e.ExceptionObject as Exception);
     }
 

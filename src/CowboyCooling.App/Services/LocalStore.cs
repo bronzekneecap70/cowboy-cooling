@@ -7,6 +7,13 @@ namespace CowboyCooling.App.Services;
 /// <summary>History and rodeo reports, saved in %LOCALAPPDATA%\CowboyCooling on this PC only. Never sent.</summary>
 public static class LocalStore
 {
+    /// <summary>
+    /// JSON options for every local file. "Not set" values are NaN (for example the Watch strip position),
+    /// and plain JSON cannot hold NaN, so they are written as "NaN". Without this, every save failed.
+    /// </summary>
+    public static readonly JsonSerializerOptions Json = new() { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
+    public static readonly JsonSerializerOptions JsonIndented = new(Json) { WriteIndented = true };
+
     private static string HistoryFile => Path.Combine(AppData.Folder, "history.json");
     private static string RodeoFile => Path.Combine(AppData.Folder, "rodeo.json");
 
@@ -18,7 +25,7 @@ public static class LocalStore
 
     private static T? Load<T>(string path) where T : class
     {
-        try { return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path)) : null; }
+        try { return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json) : null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 
@@ -28,7 +35,7 @@ public static class LocalStore
         {
             Directory.CreateDirectory(AppData.Folder);
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(value));
+            File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json));
             File.Move(tmp, path, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

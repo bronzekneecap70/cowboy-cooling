@@ -1,4 +1,6 @@
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using System.Windows;
 using System.Windows.Media;
 
@@ -62,5 +64,45 @@ public static class Theme
         }
         resources["MoonVisibility"] = light ? Visibility.Collapsed : Visibility.Visible;
         resources["SunVisibility"] = light ? Visibility.Visible : Visibility.Collapsed;
+        _light = light;
+        foreach (Window w in Application.Current.Windows) ApplyTitleBar(w);
+    }
+
+    private static bool _light;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>Every window of the program calls this once (App registers it), and Apply calls it again on a theme change.</summary>
+    public static void HookTitleBars() =>
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => ApplyTitleBar((Window)s)));
+
+    /// <summary>
+    /// The Windows title bar in the theme colors, so it never stays white on a dark page.
+    /// Dark mode flag: Windows 10 2004+ and 11. Exact caption and text color: Windows 11 (ignored on Windows 10).
+    /// </summary>
+    public static void ApplyTitleBar(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        try
+        {
+            var dark = _light ? 0 : 1;
+            if (DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int)) != 0) // DWMWA_USE_IMMERSIVE_DARK_MODE
+                DwmSetWindowAttribute(hwnd, 19, ref dark, sizeof(int));      // older Windows 10 builds
+            var colors = _light ? Light : Dark;
+            var caption = ColorRef(colors["BgBrush"]);
+            var text = ColorRef(colors["TextBrush"]);
+            DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // DWMWA_CAPTION_COLOR
+            DwmSetWindowAttribute(hwnd, 36, ref text, sizeof(int));    // DWMWA_TEXT_COLOR
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { /* very old Windows: default title bar */ }
+    }
+
+    /// <summary>"#RRGGBB" as a Windows COLORREF (0x00BBGGRR).</summary>
+    private static int ColorRef(string hex)
+    {
+        var c = (Color)ColorConverter.ConvertFromString(hex);
+        return c.R | (c.G << 8) | (c.B << 16);
     }
 }

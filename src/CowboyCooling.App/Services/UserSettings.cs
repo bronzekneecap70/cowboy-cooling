@@ -31,7 +31,7 @@ public sealed class UserSettings
         try
         {
             if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(FilePath)) ?? new UserSettings();
+                return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(FilePath), LocalStore.Json) ?? new UserSettings();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
         return new UserSettings();
@@ -42,7 +42,7 @@ public sealed class UserSettings
         try
         {
             Directory.CreateDirectory(AppData.Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, LocalStore.JsonIndented));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
