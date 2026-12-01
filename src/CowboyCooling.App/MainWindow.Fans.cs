@@ -79,7 +79,7 @@ public partial class MainWindow
         lines.Add("");
         lines.Add("Curve: " + string.Join(", ", curve.Points.Select(pt => $"{Temperature.Format(pt.TempC, _settings.Unit)} → {pt.Percent:0} %")) + ".");
         lines.Add("");
-        lines.Add($"Safety: no fan goes under {FanSafety.MinPercent:0} % (pumps {FanSafety.MinPumpPercent:0} %). All fans go to 100 % when a part is Hot or in Danger. When you close Cowboy Cooling, the fans go back to your BIOS settings. Undo is always in My parts > Fans.");
+        lines.Add($"Safety: no fan goes under {FanSafety.MinPercent:0} % (pumps {FanSafety.MinPumpPercent:0} %). All fans go to 100 % when a part is Hot or in Danger. When you close Cowboy Cooling, the fans go back to your BIOS settings. Undo is always in My Parts > Fans.");
         var conflicts = FanConflicts.Find(Process.GetProcesses().Select(p => { try { return p.ProcessName; } catch (InvalidOperationException) { return ""; } }));
         if (conflicts.Count > 0)
             lines.Add($"\nWarning: {string.Join(", ", conflicts)} is open. It can also set the fans, and the two programs can fight. Close it first for the best result.");
@@ -88,7 +88,7 @@ public partial class MainWindow
         _fanWritten.Clear();
         DriveFans();
         Corner.Say($"Fans saddled up: {name}. I keep an eye on them, partner.");
-        MessageDialog.Show(this, "Fans changed", $"I set {ok.Count} fan(s) to the \"{name}\" curve. To undo, go to My parts > Fans and click \"Give the fans back to the BIOS\".");
+        MessageDialog.Show(this, "Fans changed", $"I set {ok.Count} fan(s) to the \"{name}\" curve. To undo, go to My Parts > Fans and click \"Give the fans back to the BIOS\".");
         RenderSelected();
     }
 

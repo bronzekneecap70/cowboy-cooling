@@ -34,7 +34,7 @@
                         </Button>
                         <Button x:Name="GearButton" Click="OnSettings" Style="{StaticResource GhostButton}" Padding="8,6"
                                 AutomationProperties.Name="Settings"
-                                ToolTip="Settings (the General Store): warning lines, display, mascot and sounds, Rodeo mode, About, and Report a bug or Request a feature.">
+                                ToolTip="Settings (the General Store): warning lines, display, mascot and sounds, Rodeo Mode, About, and Report a Bug or Request a Feature.">
                             <!-- Pixel gear: 8 square teeth and a square hole. -->
                             <Path Width="20" Height="20" Stretch="Uniform" Fill="{DynamicResource SandBrush}" SnapsToDevicePixels="True">
                                 <Path.Data>
@@ -65,7 +65,7 @@
                     <!-- Temperature status: the worst level of the main parts, large and in the level color. -->
                     <Border x:Name="StatusCard" DockPanel.Dock="Top" Margin="0,18,0,0" CornerRadius="6" BorderThickness="2" Padding="14,10,14,12"
                             Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource OkBrush}"
-                            ToolTip="The worst level of your main parts right now. OK, Warm, Hot or Danger: each part has its own warning lines (Settings > Warning lines).">
+                            ToolTip="The worst level of your main parts right now. OK, Warm, Hot or Danger: each part has its own warning lines (Settings > Warning Lines).">
                         <StackPanel>
                             <TextBlock Text="Temperature status" Foreground="{DynamicResource MutedBrush}" FontSize="13" TextWrapping="Wrap"/>
                             <TextBlock x:Name="StatusWord" Style="{StaticResource TitleText}" FontSize="26" Margin="0,2,0,2" Foreground="{DynamicResource OkBrush}" Text="..."/>
@@ -73,7 +73,7 @@
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="SidebarFooter" DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                        <Button Content="Watch strip" Click="OnStrip" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="12,6" FontSize="14"
+                        <Button Content="Watch Strip" Click="OnStrip" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,0,0,8" Padding="12,6" FontSize="14"
                                 ToolTip="Opens or closes a small window, always on top, with only the live temperatures. Good for a second or vertical monitor while you play."/>
                         <TextBlock x:Name="VersionText" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
                     </StackPanel>

@@ -26,7 +26,7 @@ public partial class App : Application
         {
             MessageDialog.Show(MainWindow is { IsLoaded: true } w ? w : null, "Something went wrong",
                 "I kept the program open, partner.\n\n" + e.Exception.Message +
-                (path is null ? "" : "\n\nThe details are in the log:\n" + Log.Clean(path) + "\n\nPlease send it with Report a bug (gear > Report and request)."));
+                (path is null ? "" : "\n\nThe details are in the log:\n" + Log.Clean(path) + "\n\nPlease send it with Report a Bug (gear > Report and Request)."));
         }
         catch (Exception) { /* the pop-up itself failed: the log is written */ }
         finally { _showing = false; }

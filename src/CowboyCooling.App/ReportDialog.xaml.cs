@@ -9,7 +9,7 @@ namespace CowboyCooling.App;
 public enum ReportKind { Bug, Feature }
 
 /// <summary>
-/// "Report a bug" and "Request a feature". Send goes through the relay (only after a click, only when Online).
+/// "Report a Bug" and "Request a Feature". Send goes through the relay (only after a click, only when Online).
 /// Copy text puts the report on the clipboard and sends nothing.
 /// A bug report can add the program version, the Windows version and (ticked, shown first) the last log lines.
 /// </summary>
@@ -24,14 +24,14 @@ public partial class ReportDialog : Window
         _kind = kind;
         if (kind == ReportKind.Bug)
         {
-            TitleText.Text = "Report a bug";
+            TitleText.Text = "Report a Bug";
             IntroText.Text = "Tell Deputy what went wrong. Short is fine.";
             Label1.Text = "Short title (for example: \"CPU card shows no temperature\")";
             Label2.Text = "What happened, and what did you expect?";
         }
         else
         {
-            TitleText.Text = "Request a feature";
+            TitleText.Text = "Request a Feature";
             IntroText.Text = "Tell Deputy what would make Cowboy Cooling better.";
             Label1.Text = "Short title (for example: \"Show fan speed on the Dashboard\")";
             Label2.Text = "What should it do, and why would it help you?";

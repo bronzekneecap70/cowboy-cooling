@@ -80,7 +80,7 @@ public sealed class SensorService : IDisposable
         return list;
     }
 
-    /// <summary>The parts list for "My parts": part type, name, and the values that describe it.</summary>
+    /// <summary>The parts list for "My Parts": part type, name, and the values that describe it.</summary>
     public IReadOnlyList<(PartType Type, string Name)> Parts()
     {
         lock (_lock)

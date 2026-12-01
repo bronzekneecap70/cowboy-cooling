@@ -499,22 +499,22 @@ public partial class MainWindow : Window
     private UIElement Build(string page, SubPage sub) => (page, sub.Name) switch
     {
         ("Dashboard", "Overview") => Overview(),
-        ("My parts", _) => MyParts(sub.Name),
-        ("All sensors", _) => AllSensors(sub.Name),
-        ("Alerts", "Active now") => ActiveAlerts(),
-        ("Alerts", "Past alerts") => PastAlerts(),
-        ("Alerts", "Fix my cooling") => FixMyCooling(),
-        ("Dashboard", "Last rodeo") => _rodeos.Count == 0 ? RodeoEmpty() : RodeoCard(_rodeos[0]),
-        ("History", "Last hour") => HistoryView(k => _hist.LastHour(k, DateTime.Now), "HH:mm"),
+        ("My Parts", _) => MyParts(sub.Name),
+        ("All Sensors", _) => AllSensors(sub.Name),
+        ("Alerts", "Active Now") => ActiveAlerts(),
+        ("Alerts", "Past Alerts") => PastAlerts(),
+        ("Alerts", "Fix My Cooling") => FixMyCooling(),
+        ("Dashboard", "Last Rodeo") => _rodeos.Count == 0 ? RodeoEmpty() : RodeoCard(_rodeos[0]),
+        ("History", "Last Hour") => HistoryView(k => _hist.LastHour(k, DateTime.Now), "HH:mm"),
         ("History", "Today") => HistoryView(k => _hist.Today(k, DateTime.Now), "HH:mm"),
-        ("History", "This week") => HistoryView(k => _hist.ThisWeek(k, DateTime.Now), "ddd d MMM"),
-        ("History", "Rodeo sessions") => RodeoList(),
-        ("Drive health", _) => DriveHealth(sub.Name),
-        ("Settings", "Warning lines") => WarningLines(),
-        ("Settings", "Mascot and sounds") => MascotSettings(),
-        ("Settings", "Rodeo mode") => RodeoSettings(),
+        ("History", "This Week") => HistoryView(k => _hist.ThisWeek(k, DateTime.Now), "ddd d MMM"),
+        ("History", "Rodeo Sessions") => RodeoList(),
+        ("Drive Health", _) => DriveHealth(sub.Name),
+        ("Settings", "Warning Lines") => WarningLines(),
+        ("Settings", "Mascot and Sounds") => MascotSettings(),
+        ("Settings", "Rodeo Mode") => RodeoSettings(),
         ("Settings", "Display") => Display(),
-        ("Settings", "Report and request") => ReportAndRequest(),
+        ("Settings", "Report and Request") => ReportAndRequest(),
         ("Settings", "About") => About(),
         _ => Views.Note(sub.Shows),
     };
@@ -566,7 +566,7 @@ public partial class MainWindow : Window
             "Temps" => r => r.Type == ValueType.Temperature,
             "Fans" => r => r.Type == ValueType.Fan,
             "Clocks" => r => r.Type == ValueType.Clock,
-            "Load and power" => r => r.Type is ValueType.Load or ValueType.Power,
+            "Load and Power" => r => r.Type is ValueType.Load or ValueType.Power,
             _ => _ => true,
         };
         var panel = new StackPanel();
@@ -653,7 +653,7 @@ public partial class MainWindow : Window
 
     private UIElement RodeoEmpty() => Views.Note(_settings.RodeoMode
         ? (_rodeo.Running ? $"A rodeo is running now ({_rodeo.Game}). The report shows here after the game closes." : "No rodeo yet. Start a game: I record the temperatures while it runs and show a short report here after it closes.")
-        : "Rodeo mode is off. Turn it on in Settings > Rodeo mode.");
+        : "Rodeo Mode is off. Turn it on in Settings > Rodeo Mode.");
 
     private UIElement RodeoCard(RodeoReport r)
     {
@@ -722,7 +722,7 @@ public partial class MainWindow : Window
                     body.Children.Add(tags);
                     break;
                 }
-                case "Wear and life":
+                case "Wear and Life":
                     body.Children.Add(Views.Text(used is { } u ? $"Write life used: {u:0} % (about {Math.Max(0, 100 - u):0} % left)" : "Write life used: not reported", 13));
                     body.Children.Add(Views.Text(spare is { } sp ? $"Spare space left: {sp:0} %" : "Spare space left: not reported", 13));
                     var written = Value("Data Written");
@@ -774,9 +774,9 @@ public partial class MainWindow : Window
     private UIElement RodeoSettings()
     {
         var body = new StackPanel();
-        body.Children.Add(Views.Text("Rodeo mode is " + (_settings.RodeoMode ? "ON" : "OFF"), 15, "SandBrush", true));
+        body.Children.Add(Views.Text("Rodeo Mode is " + (_settings.RodeoMode ? "ON" : "OFF"), 15, "SandBrush", true));
         body.Children.Add(Views.Text("When a game runs, I record the temperatures and show a short report after it closes. I find games by their program folder (for example Steam or Epic Games folders) on this PC only. I never read a game's memory, and I send nothing.", 13));
-        var b = new Button { Content = _settings.RodeoMode ? "Turn Rodeo mode off" : "Turn Rodeo mode on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
+        var b = new Button { Content = _settings.RodeoMode ? "Turn Rodeo Mode off" : "Turn Rodeo Mode on", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
         b.Click += (_, _) => { _settings.RodeoMode = !_settings.RodeoMode; _settings.Save(); if (!_settings.RodeoMode) EndRodeo(); RenderSelected(); };
         body.Children.Add(b);
         return Views.Card(body);
@@ -857,11 +857,11 @@ public partial class MainWindow : Window
             themes.Children.Add(b);
         }
         body.Children.Add(themes);
-        body.Children.Add(Views.Text("Watch strip", 15, "SandBrush", true));
+        body.Children.Add(Views.Text("Watch Strip", 15, "SandBrush", true));
         var stripNote = Views.Text("A small always-on-top window with the live temperatures.", 12, "MutedBrush");
         stripNote.ToolTip = "Put it on a second monitor (for example a vertical one) while you play. Drag it to move it. Right-click it to close it.";
         body.Children.Add(stripNote);
-        var strip = new Button { Content = _strip is null ? "Open the Watch strip" : "Close the Watch strip", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
+        var strip = new Button { Content = _strip is null ? "Open the Watch Strip" : "Close the Watch Strip", Style = (Style)FindResource("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 12) };
         strip.Click += OnStrip;
         body.Children.Add(strip);
         body.Children.Add(Views.Text("Temperature unit", 15, "SandBrush", true));
@@ -977,9 +977,9 @@ public partial class MainWindow : Window
         var body = new StackPanel();
         body.Children.Add(Views.Text("Tell me what to fix or what to add. You see the full text before it is sent.", 13));
         var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        var bug = new Button { Content = "Report a bug", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), ToolTip = "Something does not work right? Tell Deputy what happened." };
+        var bug = new Button { Content = "Report a Bug", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), ToolTip = "Something does not work right? Tell Deputy what happened." };
         bug.Click += OnReportBug;
-        var idea = new Button { Content = "Request a feature", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), ToolTip = "Have an idea that would make Cowboy Cooling better? Tell Deputy." };
+        var idea = new Button { Content = "Request a Feature", Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 8, 8), ToolTip = "Have an idea that would make Cowboy Cooling better? Tell Deputy." };
         idea.Click += OnRequestFeature;
         row.Children.Add(bug);
         row.Children.Add(idea);

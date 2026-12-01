@@ -37,7 +37,7 @@ public sealed class WatchStrip : Window
     public WatchStrip(UserSettings settings)
     {
         _settings = settings;
-        Title = "Cowboy Cooling - Watch strip";
+        Title = "Cowboy Cooling - Watch Strip";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.CanResizeWithGrip;
         Topmost = true;
@@ -87,14 +87,14 @@ public sealed class WatchStrip : Window
             Style = (Style)Application.Current.FindResource("GhostButton"),
             Padding = new Thickness(9, 2, 9, 3),
             FontSize = 13,
-            ToolTip = "Close the Watch strip. Open it again from the sidebar.",
+            ToolTip = "Close the Watch Strip. Open it again from the sidebar.",
             Cursor = Cursors.Hand,
         };
-        System.Windows.Automation.AutomationProperties.SetName(close, "Close the Watch strip");
+        System.Windows.Automation.AutomationProperties.SetName(close, "Close the Watch Strip");
         close.Click += (_, _) => Close();
         DockPanel.SetDock(close, Dock.Right);
         header.Children.Add(close);
-        var title = new TextBlock { Text = "Watch strip", FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Style = (Style)Application.Current.FindResource("TitleText") };
+        var title = new TextBlock { Text = "Watch Strip", FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Style = (Style)Application.Current.FindResource("TitleText") };
         header.Children.Add(title);
         _liveDot.SetResourceReference(Shape.FillProperty, "OkBrush");
         header.Children.Add(_liveDot);

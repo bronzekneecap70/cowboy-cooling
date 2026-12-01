@@ -192,7 +192,7 @@ public partial class MainWindow
             body.Children.Add(line);
         }
         else body.Children.Add(Views.Text(p.Kind == "cpu"
-            ? "Your CPU does not report a temperature to me. Open the log (gear > Report and request) and send it with a bug report."
+            ? "Your CPU does not report a temperature to me. Open the log (gear > Report and Request) and send it with a bug report."
             : "This part does not report a temperature.", 12, "MutedBrush"));
     }
 }
