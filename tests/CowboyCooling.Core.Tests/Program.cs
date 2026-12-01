@@ -394,6 +394,12 @@ static class HistoryTests
         Check(CowboyCooling.Core.History.BadgeBook.All.Length == 10, "ten badges");
     }
 
+    public static void BubbleShowsTemperatures()
+    {
+        var text = CowboyCooling.Core.Art.PixelFont.Normalize("CPU " + Temperature.Format(77, TempUnit.Celsius));
+        Check(text.All(c => c == ' ' || CowboyCooling.Core.Art.PixelFont.Glyph(c) != CowboyCooling.Core.Art.PixelFont.Glyph('?') || c == '?'), "every character of a temperature has a glyph: " + text);
+    }
+
     public static void GameDetection()
     {
         Check(CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe"), "steam game");

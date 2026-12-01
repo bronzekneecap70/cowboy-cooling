@@ -92,7 +92,7 @@ public partial class MainWindow
         {
             var yesterday = RoundupCard(roundup, true);
             if (!tall) yesterday.Width = 282 * 2 - 12; // two card columns wide
-            yesterday.HorizontalAlignment = HorizontalAlignment.Left;
+            yesterday.HorizontalAlignment = tall ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
             var withRoundup = new StackPanel();
             withRoundup.Children.Add(wrap);
             withRoundup.Children.Add(yesterday);

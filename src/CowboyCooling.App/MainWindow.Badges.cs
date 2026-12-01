@@ -60,7 +60,7 @@ public partial class MainWindow
             var line = Views.Text(earned ? "Earned " + at.ToString("d MMM yyyy", CultureInfo.CurrentCulture) : b.How, 12, "MutedBrush");
             line.TextAlignment = TextAlignment.Center;
             body.Children.Add(line);
-            var card = Views.Card(body, 190);
+            var card = Views.Card(body, 160);
             card.Margin = new Thickness(0, 0, 12, 12);
             card.ToolTip = (earned ? "Earned. " : "Not earned yet. ") + "How to earn it: " + b.How;
             wrap.Children.Add(card);
