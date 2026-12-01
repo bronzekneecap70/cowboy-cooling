@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/mascot/deputy-full.png" width="120" alt="Deputy Degrees, a pixel-art cowboy with a fan badge on his hat">
+<img src="assets/mascot/deputy-icon.png" width="140" alt="Cowboy Cooling icon: Deputy Degrees, a pixel-art cowboy with a fan badge on his hat">
 
 # Cowboy Cooling
 
