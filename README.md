@@ -14,6 +14,9 @@
 
 </div>
 
+> [!WARNING]
+> **This is a very early version.** Not all features are fully tested. Use Cowboy Cooling at your own risk, and be careful, especially with fan control. The Undo buttons are there to help, but do not count on them.
+
 ---
 
 ## 🤠 What is this?
