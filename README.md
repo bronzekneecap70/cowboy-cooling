@@ -14,6 +14,8 @@
 
 </div>
 
+<p align="center"><a href="https://github.com/bronzekneecap70/PixelPosse"><b>🔥 Part of the Pixel Posse</b></a>: eight free Windows helpers with pixel-art mascots. Get them all in one download.</p>
+
 > [!WARNING]
 > **This is a very early version.** Not all features are fully tested. Use Cowboy Cooling at your own risk, and be careful, especially with fan control. The Undo buttons are there to help, but do not count on them.
 
