@@ -67,6 +67,7 @@ public partial class MainWindow
             RenderSelected();
             Corner.Say("Downloading the new version, partner. Hold your horses.");
             await ProgramUpdate.InstallAsync(r, null);
+            PrepareProgramExit();
             Application.Current.Shutdown();
         }
         catch (UpdateException ex)

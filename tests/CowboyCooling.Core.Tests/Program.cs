@@ -141,6 +141,14 @@ static class PartTests
     static string Data(string p) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", p));
     static ThresholdTable General() => ThresholdTable.Parse(Data("temps/general.json"));
 
+    public static void DamagedPartListIsRefused()
+    {
+        var refused = false;
+        try { PartList.Parse("{\"kind\":\"cpu\",\"parts\":[{\"match\":null}]}"); }
+        catch (InvalidDataException) { refused = true; }
+        Check(refused, "a parts entry without match names must be refused");
+    }
+
     public static void ModelMatchIsExact()
     {
         var cpu = PartList.Parse(Data("temps/parts/cpu.json"));

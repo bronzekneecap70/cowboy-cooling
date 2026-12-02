@@ -48,7 +48,12 @@ public sealed class WatchStrip : Window
         SetResourceReference(BackgroundProperty, "BgBrush");
         SetResourceReference(BorderBrushProperty, "LineBrush");
         BorderThickness = new Thickness(1);
-        if (!double.IsNaN(settings.WatchLeft) && !double.IsNaN(settings.WatchTop))
+        // Use the saved place only when it is still on a screen (a second monitor can be gone now).
+        var onScreen = settings.WatchLeft >= SystemParameters.VirtualScreenLeft - 100
+            && settings.WatchLeft <= SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 100
+            && settings.WatchTop >= SystemParameters.VirtualScreenTop
+            && settings.WatchTop <= SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 40;
+        if (!double.IsNaN(settings.WatchLeft) && !double.IsNaN(settings.WatchTop) && onScreen)
         {
             WindowStartupLocation = WindowStartupLocation.Manual;
             Left = settings.WatchLeft; Top = settings.WatchTop;

@@ -43,7 +43,7 @@ public static class TempData
             DownloadedAt = DateTime.Now;
             Changed?.Invoke();
         }
-        catch (Exception ex) when (ex is RelayException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException)
+        catch (Exception ex) when (ex is RelayException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException or KeyNotFoundException or InvalidOperationException or NullReferenceException)
         {
             // Keep the older data. The cards keep their tags, so the user can see which data is used.
             Log.Warn("Parts list download failed: " + ex.Message);

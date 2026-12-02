@@ -1,5 +1,19 @@
 # Change log
 
+## 1.0.1
+
+Fixes after a full review.
+
+- Fan safety: before an update, a restart with admin rights, or a Windows log off, the fans go back to the BIOS first (no close pop-up in the way).
+- Fan safety: each graphics card fan follows its own card. The graphics in the CPU no longer steer the card fans.
+- The fan curve pop-up now says that a liquid cooler pump is found by its name only.
+- Clicks and hover texts are no longer lost when the page updates each second.
+- A sensor that cannot be read no longer gives a pop-up each second. Cowboy Cooling writes it to the log and keeps going.
+- Only one copy runs at a time. A second start shows the copy that already runs (also from the tray).
+- Self-update: a time limit for the full download, a clear message when Windows does not start the new version, and the clean-up also works after a restart with admin rights.
+- A damaged parts list download is refused and the older list stays.
+- The Watch Strip opens on a screen again when a second monitor was removed.
+
 ## 1.0.0
 
 First public version.

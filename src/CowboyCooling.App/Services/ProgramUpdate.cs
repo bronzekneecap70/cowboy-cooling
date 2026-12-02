@@ -75,13 +75,18 @@ public static class ProgramUpdate
 
         var temp = exe + TempSuffix;
         try { await DownloadAsync(temp, release, progress); }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException)
         {
             TryDelete(temp);
-            throw new UpdateException(ex is TaskCanceledException
+            throw new UpdateException(ex is OperationCanceledException
                 ? "The download took too long and stopped. Check your internet connection and try again."
                 : "I could not download the new version. Check your internet connection and try again.", ex);
         }
+
+        // Make the start of the new copy ready BEFORE the swap: after it, this program's own file is the new version,
+        // and parts of .NET that load late would come from the wrong file.
+        var start = new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = true, WorkingDirectory = dir };
+        using (Process.GetCurrentProcess()) { }
 
         // Windows does not let a running program overwrite itself, but it can rename it.
         var old = exe + OldSuffix;
@@ -98,28 +103,35 @@ public static class ProgramUpdate
             throw new UpdateException("I could not replace my file. Close other copies of Cowboy Cooling and try again, or download the new version.", ex);
         }
         Log.Info($"Update to {release.Version} installed; starting the new copy");
-        Process.Start(new ProcessStartInfo(exe, UpdatedArgument) { UseShellExecute = true, WorkingDirectory = dir });
+        try { Process.Start(start); }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            // The new version is in place, so nothing is damaged. Only the start failed (for example antivirus holds the file).
+            throw new UpdateException("The new version is installed, but Windows did not let me start it. Close Cowboy Cooling and start it again.", ex);
+        }
     }
 
     private static async Task DownloadAsync(string temp, ProgramRelease release, IProgress<double>? progress)
     {
         if (Network.WhyOffline is { } why) throw new UpdateException(why);
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+        // One time limit for the full download: the HttpClient time limit stops only at the headers.
+        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(15));
+        using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("CowboyCooling/" + Current);
-        using var response = await http.GetAsync(Relay.BaseUrl + "/cc/download", HttpCompletionOption.ResponseHeadersRead);
+        using var response = await http.GetAsync(Relay.BaseUrl + "/cc/download", HttpCompletionOption.ResponseHeadersRead, limit.Token);
         if (!response.IsSuccessStatusCode)
             throw new UpdateException("The relay has no download for this version yet. Try again later, or use the download page.");
         var total = response.Content.Headers.ContentLength ?? release.Size;
-        await using (var input = await response.Content.ReadAsStreamAsync())
+        await using (var input = await response.Content.ReadAsStreamAsync(limit.Token))
         await using (var output = File.Create(temp))
         using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
         {
             var buffer = new byte[81920];
             long done = 0;
             int read;
-            while ((read = await input.ReadAsync(buffer)) > 0)
+            while ((read = await input.ReadAsync(buffer, limit.Token)) > 0)
             {
-                await output.WriteAsync(buffer.AsMemory(0, read));
+                await output.WriteAsync(buffer.AsMemory(0, read), limit.Token);
                 sha.AppendData(buffer, 0, read);
                 done += read;
                 if (total is > 0) progress?.Report(Math.Min(1.0, done / (double)total.Value));
@@ -181,7 +193,8 @@ public static class ProgramUpdate
                     if (p.Id == me || !string.Equals(p.MainModule?.FileName, oldExe, StringComparison.OrdinalIgnoreCase)) continue;
                     Log.Info("Closing the old version after the update");
                     p.CloseMainWindow();
-                    if (!p.WaitForExit(4000)) p.Kill();
+                    // Give it time: it gives the fans back to the BIOS before it closes. Kill only as the last step.
+                    if (!p.WaitForExit(20000)) p.Kill();
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
                 {

@@ -25,8 +25,9 @@ public partial class MainWindow
         // Failsafe: give the fans back to the BIOS on every way out.
         AppDomain.CurrentDomain.UnhandledException += (_, _) => _sensors.ReleaseFans();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _sensors.ReleaseFans();
-        Application.Current.DispatcherUnhandledException += (_, _) => _sensors.ReleaseFans();
-        Application.Current.SessionEnding += (_, _) => _sensors.ReleaseFans();
+        Application.Current.DispatcherUnhandledException += (_, _) => StopFans(say: false);
+        // Log off or shut down: give the fans back and do not ask (Windows does not wait for a pop-up).
+        Application.Current.SessionEnding += (_, _) => PrepareProgramExit();
         Closing += OnClosingFans;
     }
 
@@ -36,11 +37,16 @@ public partial class MainWindow
         if (_fanPlan is not { } plan) return;
         var worst = _main.Count == 0 ? AlertLevel.Ok : _main.Max(m => m.Level);
         var cpu = _main.FirstOrDefault(m => m.Part.Kind == "cpu").Part?.TempC;
-        var gpu = _main.FirstOrDefault(m => m.Part.Kind == "gpu").Part?.TempC;
-        var hottest = new[] { cpu, gpu }.Where(t => t is not null).Select(t => t!.Value).DefaultIfEmpty(double.NaN).Max();
+        // Graphics card fans follow their OWN card. Graphics in the CPU has no fans of its own and is not used.
+        var cards = _main.Where(m => m.Part.Kind == "gpu" && m.Part.TempC is not null && !MainParts.IsBuiltInGraphics(m.Part.PartName))
+            .Select(m => m.Part).ToList();
+        double? hottestCard = cards.Count == 0 ? null : cards.Max(c => c.TempC!.Value);
+        var hottest = new[] { cpu, hottestCard }.Where(t => t is not null).Select(t => t!.Value).DefaultIfEmpty(double.NaN).Max();
         foreach (var fan in _sensors.Fans().Where(f => f.Supported))
         {
-            var source = fan.Part == PartType.Gpu ? gpu : double.IsNaN(hottest) ? null : hottest;
+            var source = fan.Part == PartType.Gpu
+                ? cards.FirstOrDefault(c => c.PartName == fan.PartName)?.TempC
+                : double.IsNaN(hottest) ? null : hottest;
             if (source is null)
             {
                 // No temperature to follow: the BIOS (or the card) decides. This is the safe choice.
@@ -52,6 +58,14 @@ public partial class MainWindow
             if (_sensors.SetFan(fan.Id, target)) { _fanWritten[fan.Id] = target; Log.Info($"Fan set: {fan.Name} {target:0} %"); }
             else Log.Warn($"Fan could not be set: {fan.Name}");
         }
+    }
+
+    /// <summary>Before the program closes itself (update, restart with admin, log off): fans back to the BIOS, no close pop-up.</summary>
+    private void PrepareProgramExit()
+    {
+        if (_fanPlan is not null || _fanWritten.Count > 0) StopFans(say: false);
+        else _sensors.ReleaseFans();
+        _exitConfirmed = true;
     }
 
     private void StopFans(bool say = true)
@@ -79,7 +93,7 @@ public partial class MainWindow
         lines.Add("");
         lines.Add("Curve: " + string.Join(", ", curve.Points.Select(pt => $"{Temperature.Format(pt.TempC, _settings.Unit)} → {pt.Percent:0} %")) + ".");
         lines.Add("");
-        lines.Add($"Safety: no fan goes under {FanSafety.MinPercent:0} % (pumps {FanSafety.MinPumpPercent:0} %). All fans go to 100 % when a part is Hot or in Danger. When you close Cowboy Cooling, the fans go back to your BIOS settings. Undo is always in My Parts > Fans.");
+        lines.Add($"Safety: no fan goes under {FanSafety.MinPercent:0} % ({FanSafety.MinPumpPercent:0} % for a header that is named \"Pump\"). Is the pump of a liquid cooler on a normal fan header? Then do not use a fan curve here: set the pump in the BIOS. All fans go to 100 % when a part is Hot or in Danger. When you close Cowboy Cooling, the fans go back to your BIOS settings. Undo is always in My Parts > Fans.");
         var conflicts = FanConflicts.Find(Process.GetProcesses().Select(p => { try { return p.ProcessName; } catch (InvalidOperationException) { return ""; } }));
         if (conflicts.Count > 0)
             lines.Add($"\nWarning: {string.Join(", ", conflicts)} is open. It can also set the fans, and the two programs can fight. Close it first for the best result.");

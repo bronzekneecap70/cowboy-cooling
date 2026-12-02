@@ -24,7 +24,7 @@ public sealed class Tray : IDisposable
         _icon.ContextMenuStrip = menu;
     }
 
-    private static void Open(Window window)
+    public static void Open(Window window)
     {
         window.Show();
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;

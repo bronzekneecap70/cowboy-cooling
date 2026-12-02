@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using CowboyCooling.App.Services;
 using CowboyCooling.Core;
@@ -41,6 +42,15 @@ public partial class MainWindow : Window
     private bool _deputyRoom = true;
     private Page? _page;
     private bool _reading, _started;
+    private string? _tickError;
+    private static bool _toolTipOpen;
+
+    static MainWindow()
+    {
+        // Tooltip events do not bubble up to the window, so watch them on every element.
+        EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipOpeningEvent, new ToolTipEventHandler((_, _) => _toolTipOpen = true), true);
+        EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipClosingEvent, new ToolTipEventHandler((_, _) => _toolTipOpen = false), true);
+    }
 
     public MainWindow()
     {
@@ -125,6 +135,20 @@ public partial class MainWindow : Window
                 WarnDriveHealth();
             }
             Evaluate();
+            _tickError = null;
+        }
+        catch (Exception ex)
+        {
+            // A sensor or page error must not give a pop-up each second. Log it one time, show it, keep going.
+            if (ex.Message != _tickError) Log.Error("Sensor tick failed", ex);
+            _tickError = ex.Message;
+            // Fan safety: without good readings the fan curve cannot react to heat, so the BIOS takes the fans back.
+            if (_fanPlan is not null || _fanWritten.Count > 0)
+            {
+                StopFans(say: false);
+                Corner.Say("I lost some sensors, so I gave the fans back to the BIOS, partner.");
+            }
+            SetStatus(AlertLevel.Warm, "I could not read some sensors. I try again.");
         }
         finally { _reading = false; }
     }
@@ -325,7 +349,7 @@ public partial class MainWindow : Window
     {
         _settings.StartWithAdmin = true;
         _settings.Save();
-        if (StartElevated()) { Application.Current.Shutdown(); return; }
+        if (StartElevated()) { PrepareProgramExit(); Application.Current.Shutdown(); return; }
         _settings.StartWithAdmin = false;
         _settings.Save();
         MessageDialog.Show(this, "Not restarted", "Windows did not allow admin rights. I keep running without them.");
@@ -336,7 +360,10 @@ public partial class MainWindow : Window
     {
         try
         {
-            Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" });
+            // Pass the arguments on (for example "--updated", so the new copy still cleans up after an update).
+            var args = string.Join(" ", Environment.GetCommandLineArgs().Skip(1)
+                .Where(a => !a.Equals("--restarted", StringComparison.OrdinalIgnoreCase)).Append("--restarted").Select(a => "\"" + a + "\""));
+            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, args) { UseShellExecute = true, Verb = "runas" });
             Log.Info("Restart with admin rights");
             return true;
         }
@@ -531,8 +558,11 @@ public partial class MainWindow : Window
     private void RenderSelected(bool fromTick = false)
     {
         if (fromTick && _page?.Name == "Settings") return;
+        // Do not replace the controls while the user clicks or reads a hover text: the click or the text would be lost.
+        if (fromTick && (Mouse.LeftButton == MouseButtonState.Pressed || Mouse.Captured is not null || _toolTipOpen)) return;
         if (fromTick && _snapRec is null && SubTabs.SelectedItem is TabItem { Tag: SubPage { Name: "Snapshots" } }) return; // keeps the pickers still
         if (_page is null || SubTabs.SelectedItem is not TabItem { Tag: SubPage sub, Content: ContentControl host }) return;
+        if (!fromTick) _toolTipOpen = false; // the old controls (and their hover text) are gone now
         host.Content = Build(_page.Name, sub);
     }
 

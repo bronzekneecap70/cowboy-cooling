@@ -46,8 +46,14 @@ public sealed class PartList
     [JsonPropertyName("kind")] public string Kind { get; init; } = "";
     [JsonPropertyName("parts")] public List<PartEntry> Parts { get; init; } = new();
 
-    public static PartList Parse(string json) =>
-        JsonSerializer.Deserialize<PartList>(json) ?? throw new InvalidDataException("Empty parts file.");
+    public static PartList Parse(string json)
+    {
+        var list = JsonSerializer.Deserialize<PartList>(json) ?? throw new InvalidDataException("Empty parts file.");
+        // Refuse a damaged file here, so a bad entry cannot give an error on every sensor tick later.
+        if (list.Parts is null || list.Parts.Any(p => p is null || p.Match is null || p.Match.Any(m => m is null)))
+            throw new InvalidDataException("Damaged parts file: an entry has no match names.");
+        return list;
+    }
 
     /// <summary>The entry for a model name as Windows reports it, or null. The longest match wins.</summary>
     public PartEntry? Find(string modelName)
