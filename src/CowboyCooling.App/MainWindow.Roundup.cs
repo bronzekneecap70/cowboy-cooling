@@ -21,9 +21,13 @@ public partial class MainWindow
     {
         if (ComingSoon.On) return;
         var now = DateTime.Now;
-        var roundup = _roundups.ForToday(now, _hist, _rodeos);
+        // A game that still runs at midnight counts too.
+        var rodeos = _rodeo.Running && _rodeo.Game is { } game
+            ? _rodeos.Append(new RodeoReport(game, _rodeo.Start, now, new())).ToList()
+            : _rodeos;
+        var roundup = _roundups.ForToday(now, _hist, rodeos);
         // Picture mode on a first day: show today's values, so the test pictures show the card and the bubble.
-        if (ShotsMode && roundup is null) roundup = _roundups.Build(now.Date, _hist, _rodeos);
+        if (ShotsMode && roundup is null) roundup = _roundups.Build(now.Date, _hist, rodeos);
         // In picture mode nothing is saved, so the real start that follows still says the roundup.
         if (!ShotsMode) LocalStore.SaveRoundups(_roundups);
         if (roundup is null || !_settings.DailyRoundup) return;

@@ -273,6 +273,17 @@ static class HistoryTests
     static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
     static readonly DateTime T0 = new(2026, 1, 5, 12, 0, 0);
 
+    public static void RodeoSkipsToolsAndSleep()
+    {
+        Check(!CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\Lossless Scaling\LosslessScaling.exe"), "Lossless Scaling is a tool");
+        Check(!CowboyCooling.Core.History.RodeoTracker.IsGame(@"D:\SteamLibrary\steamapps\common\SteamVR\bin\win64\vrmonitor.exe"), "SteamVR is a tool");
+        var r = new CowboyCooling.Core.History.RodeoTracker();
+        r.Begin("game", T0, @"D:\g\game.exe");
+        r.Add("CPU", 90, true, T0.AddHours(5), 5 * 3600); // a gap of 5 hours (sleep)
+        var report = r.End(T0.AddMinutes(2));
+        Check(report is not null && report.Parts[0].HotSeconds <= 10, "a sleep gap must count at most 10 s");
+    }
+
     public static void HistoryKeepsMaxAndAverage()
     {
         var h = new CowboyCooling.Core.History.TempHistory();

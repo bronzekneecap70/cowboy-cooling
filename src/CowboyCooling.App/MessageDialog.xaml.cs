@@ -81,6 +81,15 @@ public partial class MessageDialog : Window
         d.Show();
     }
 
+    /// <summary>An OK pop-up that does not lock the main window (for pop-ups at start, ground rule 11).</summary>
+    public static Window ShowLater(Window? owner, string title, string body)
+    {
+        var d = Create(owner, title, body);
+        d._modeless = true;
+        d.Show();
+        return d;
+    }
+
     private bool _modeless, _answer;
 
     private static MessageDialog Create(Window? owner, string title, string body)

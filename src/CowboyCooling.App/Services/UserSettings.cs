@@ -31,6 +31,12 @@ public sealed class UserSettings
     /// <summary>Warning lines that the user set, per sensor kind ("cpu", "gpu", ...).</summary>
     public Dictionary<string, CowboyCooling.Core.Alerts.ThresholdSet> UserLines { get; set; } = new();
 
+    /// <summary>The version whose "What's New" pop-up the user saw. Null on a PC that never ran 1.1 or later.</summary>
+    public string? LastSeenVersion { get; set; }
+
+    /// <summary>True when there was no settings file yet: the first start on this PC (no "What's New" then).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool FirstStart { get; private set; }
+
     private static string FilePath => Path.Combine(AppData.Folder, "settings.json");
 
     public static UserSettings Load()
@@ -41,7 +47,8 @@ public sealed class UserSettings
                 return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(FilePath), LocalStore.Json) ?? new UserSettings();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
-        return new UserSettings();
+        // 1.0 wrote settings.json only after a user action, but it always saved the history: a first start has neither.
+        return new UserSettings { FirstStart = !File.Exists(FilePath) && !File.Exists(Path.Combine(AppData.Folder, "history.json")) };
     }
 
     public void Save()

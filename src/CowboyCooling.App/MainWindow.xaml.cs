@@ -116,6 +116,7 @@ public partial class MainWindow : Window
         BadgeDay();
         if (ShotsMode) { await TakeLayoutShotsAsync(); return; }
         if (_settings.WatchStrip) ToggleStrip(true);
+        WhatsNew.ShowIfNew(this, _settings, ShotsMode);
         AskForAdminOnce();
         if (Network.CanUse) _ = TempData.UpdateAsync();
         _ = StartUpdateChecksAsync();
@@ -128,7 +129,7 @@ public partial class MainWindow : Window
         try
         {
             _readings = await Task.Run(_sensors.Read);
-            if (DateTime.Now - _driveHealthAt > TimeSpan.FromMinutes(1))
+            if (_stress is null && DateTime.Now - _driveHealthAt > TimeSpan.FromMinutes(1)) // not during the stress test (a slow drive could delay it)
             {
                 _driveHealthAt = DateTime.Now;
                 _driveHealth = await Task.Run(_sensors.DriveHealth);
@@ -305,10 +306,15 @@ public partial class MainWindow : Window
     private async Task CheckGameAsync()
     {
         if (ComingSoon.On || !_settings.RodeoMode) { EndRodeo(); return; }
-        var game = await Task.Run(GameWatcher.FindGame);
+        var current = _rodeo.Path;
+        var game = await Task.Run(() => GameWatcher.FindGame(current));
+        // The PC slept, or the player switched to another game: the old session ends first.
+        if (_rodeo.Running && (DateTime.Now - _rodeo.Last > RodeoTracker.MaxGap
+                || game is not null && !string.Equals(game, _rodeo.Path, StringComparison.OrdinalIgnoreCase)))
+            EndRodeo();
         if (game is not null && !_rodeo.Running)
         {
-            _rodeo.Begin(RodeoTracker.GameName(game), DateTime.Now);
+            _rodeo.Begin(RodeoTracker.GameName(game), DateTime.Now, game);
             Corner.Say("Rodeo time! I watch the temps while you play.");
             Log.Info("Rodeo start");
         }
@@ -320,7 +326,9 @@ public partial class MainWindow : Window
 
     private void EndRodeo()
     {
-        if (_rodeo.End(DateTime.Now) is not { } report) return;
+        // After a long gap (sleep) the session ends at its last reading, not now.
+        var end = _rodeo.Running && DateTime.Now - _rodeo.Last > RodeoTracker.MaxGap ? _rodeo.Last : DateTime.Now;
+        if (_rodeo.End(end) is not { } report) return;
         _rodeos.Insert(0, report);
         LocalStore.SaveRodeos(_rodeos);
         var hottest = report.Parts.OrderByDescending(p => p.MaxC).First();

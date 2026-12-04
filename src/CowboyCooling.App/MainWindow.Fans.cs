@@ -25,7 +25,7 @@ public partial class MainWindow
         // Failsafe: give the fans back to the BIOS on every way out.
         AppDomain.CurrentDomain.UnhandledException += (_, _) => _sensors.ReleaseFans();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _sensors.ReleaseFans();
-        Application.Current.DispatcherUnhandledException += (_, _) => StopFans(say: false);
+        Application.Current.DispatcherUnhandledException += (_, _) => { StopFans(say: false); _stress?.Stop(); };
         // Log off or shut down: give the fans back and do not ask (Windows does not wait for a pop-up).
         Application.Current.SessionEnding += (_, _) => PrepareProgramExit();
         Closing += OnClosingFans;

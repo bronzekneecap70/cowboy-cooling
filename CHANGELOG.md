@@ -1,5 +1,14 @@
 # Change log
 
+## 1.1.0
+
+- New: Rodeo Mode, Graphics Card stress test, Daily Roundup and Dust Check (they were "Coming soon" in 1.0).
+- New: four more Sheriff Badges to earn.
+- New: a "What's New" pop-up after each update.
+- Stress test: it watches the same card that it loads (graphics in the CPU is left out), it has its own safety timer and time limit, any key stops it (also in other windows), and the result pop-up no longer pauses the sensors.
+- Rodeo Mode: tools like Lossless Scaling, Wallpaper Engine and SteamVR do not count as games; sleep ends a session; a change to another game starts a new session.
+- Dust Check works at every update speed.
+
 ## 1.0.1
 
 Fixes after a full review.

@@ -23,20 +23,29 @@ public static class GameWatcher
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder name, ref uint size);
 
-    /// <summary>The program path of a running game, or null. Call from a background thread.</summary>
-    public static string? FindGame()
+    /// <summary>The program path of a running game, or null. Keeps "current" while it still runs. Call from a background thread.</summary>
+    public static string? FindGame(string? current = null)
     {
+        var games = FindGames();
+        return current is not null && games.Contains(current, StringComparer.OrdinalIgnoreCase) ? current : games.FirstOrDefault();
+    }
+
+    /// <summary>The program paths of all running games (a game and its own launcher can both run).</summary>
+    private static List<string> FindGames()
+    {
+        var list = new List<string>();
         foreach (var p in Process.GetProcesses())
         {
             try
             {
-                if (p.MainWindowHandle == IntPtr.Zero) continue; // games have a window
-                if (PathOf(p.Id) is { } path && RodeoTracker.IsGame(path)) return path;
+                // Path first (cheap); the window check reads all desktop windows, so only for possible games.
+                if (PathOf(p.Id) is not { } path || !RodeoTracker.IsGame(path)) continue;
+                if (p.MainWindowHandle != IntPtr.Zero) list.Add(path); // games have a window
             }
             catch (InvalidOperationException) { } // the program closed
             finally { p.Dispose(); }
         }
-        return null;
+        return list;
     }
 
     private static string? PathOf(int pid)

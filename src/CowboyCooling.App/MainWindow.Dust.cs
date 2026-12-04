@@ -13,6 +13,9 @@ namespace CowboyCooling.App;
 /// </summary>
 public partial class MainWindow
 {
+    /// <summary>Calm readings needed per day: about 10 calm minutes at any update speed.</summary>
+    private int DustSamples => Math.Max(60, 600 / Math.Max(1, _settings.UpdateSeconds));
+
     private readonly DustWatch _dust = LocalStore.LoadDust();
 
     /// <summary>One reading for the dust check. Built-in graphics count with the CPU group only through the CPU itself.</summary>
@@ -28,7 +31,7 @@ public partial class MainWindow
         var now = DateTime.Now;
         _dust.Trim(now);
         if (ComingSoon.On) { if (!ShotsMode) LocalStore.SaveDust(_dust); return; } // keeps learning, says nothing yet
-        if (!ShotsMode && _dust.Check(now) is { } said)
+        if (!ShotsMode && _dust.Check(now, DustSamples) is { } said)
         {
             Log.Info($"Dust check: {said.Rises.Count} rises, timed {said.Timed}");
             Corner.Say(said.Rises.Count > 0
@@ -44,10 +47,10 @@ public partial class MainWindow
     private Border DustCard()
     {
         if (ComingSoon.On)
-            return ComingSoon.Card("Dust Check", $"I learn your calm temperatures day by day and tell you when the PC slowly runs warmer: time to clean the dust. I am already learning ({_dust.CalmDayCount()} calm days so far). It comes in the next update.");
+            return ComingSoon.Card("Dust Check", $"I learn your calm temperatures day by day and tell you when the PC slowly runs warmer: time to clean the dust. I am already learning ({_dust.CalmDayCount(DustSamples)} calm days so far). It comes in the next update.");
         var body = new StackPanel();
         body.Children.Add(Views.Text("Dust Check", 16, "SandBrush", true));
-        var rises = new[] { "CPU", "Graphics Card" }.Select(g => _dust.Rise(g)).OfType<DustRise>().ToList();
+        var rises = new[] { "CPU", "Graphics Card" }.Select(g => _dust.Rise(g, DustSamples)).OfType<DustRise>().ToList();
         var bad = rises.Where(r => r.RiseC >= DustWatch.RiseLine).ToList();
         string text;
         if (bad.Count > 0)
@@ -55,7 +58,7 @@ public partial class MainWindow
         else if (rises.Count > 0)
             text = "No slow rise. At rest, your parts run as cool as a few weeks ago.";
         else
-            text = $"I am still learning your calm temperatures: {_dust.CalmDayCount()} of about 25 days. I need about 10 calm minutes on each day.";
+            text = $"I am still learning your calm temperatures: {_dust.CalmDayCount(DustSamples)} of about 25 days. I need about 10 calm minutes on each day.";
         var line = Views.Text(text, 13, bad.Count > 0 ? "TextBrush" : "MutedBrush");
         if (bad.Count > 0) line.Foreground = Views.Res("WarmBrush");
         body.Children.Add(line);

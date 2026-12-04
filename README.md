@@ -60,6 +60,14 @@ Your guide is **Deputy Degrees**, a pixel-art cowboy with a fan on his hat and a
 
 **Watch strip.** A small always-on-top strip with live temperatures, for when you play a game or run a long job.
 
+**Rodeo Mode.** When a game runs, Cowboy Cooling records the temperatures and shows a short report after the game (Dashboard > Last Rodeo). It finds games by their install folder on your PC (Steam, Epic, GOG, Xbox, EA, Ubisoft, Battle.net, Riot and Rockstar). Nothing is sent. Turn it off in **Settings > Rodeo Mode**.
+
+**Daily Roundup.** At the first start of a day, Deputy tells you the highest temperatures, the alerts and the game time of the day before (History > Daily Roundups).
+
+**Dust Check.** Cowboy Cooling learns your calm temperatures day by day. When the PC slowly runs warmer over weeks (often dust), it tells you (Alerts > Fix My Cooling).
+
+**Graphics Card stress test.** A short 3-minute load test that shows how well the card's cooling holds up (My Parts > Graphics Card). You must tick "I understand" first. It stops at once when the card gets Hot, when a card fan stops while the card is warm, when the temperature cannot be read, or when you press any key. It changes no settings.
+
 ### Fan control (optional)
 
 Cowboy Cooling can suggest better fan speeds for your board fans and graphics card fans. It sets them only after you click **Yes**, and:
@@ -91,17 +99,6 @@ To read the CPU and motherboard, the sensor library uses the free, signed [PawnI
 ## 🎃 Holiday costumes
 
 Near Halloween, Christmas, New Year, Valentine's Day, St. Patrick's Day, Easter, 4th of July and Thanksgiving, Deputy and Chilly Filly wear costumes and Deputy has holiday sayings. It starts 7 days before the holiday and stops 1 day after it. Cowboy Cooling uses only your PC clock. Turn it off in **Settings > Mascot and Sounds**.
-
----
-
-## 🔜 Coming soon
-
-These parts are built, but they get more testing first. They come in the first update after 1.0:
-
-- **Rodeo Mode**: finds a game by its program name on your PC, records the temperatures while you play and shows a short report.
-- **Graphics card stress test**: a short 3-minute load test that stops at once when a part gets Hot.
-- **Daily Roundup**: one short note per day with the highest temperatures, alerts and game time.
-- **Dust Check**: sees a slow rise in temperature over weeks, which often means dust in the PC.
 
 ---
 

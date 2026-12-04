@@ -10,7 +10,7 @@ namespace CowboyCooling.App;
 public static class ComingSoon
 {
     /// <summary>True in 1.0: the GPU stress test, Rodeo Mode, the Daily Roundup and the Dust Check show "Coming soon".</summary>
-    public static bool On { get; } = true;
+    public static bool On { get; } = false;
 
     public static Border Card(string name, string what)
     {

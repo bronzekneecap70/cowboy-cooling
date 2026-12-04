@@ -67,14 +67,20 @@ public partial class MainWindow
         // The new pages of this build (windowed).
         foreach (var (page, sub, file) in new[]
         {
-            ("Dashboard", "Sheriff Badges", "5-badges"), ("History", "Daily Roundups", "5-daily-roundups"), ("History", "Snapshots", "5-snapshots"),
-            ("Alerts", "Fix My Cooling", "5-fix-my-cooling"), ("Drive Health", "Health", "5-drive-health"), ("Settings", "Mascot and Sounds", "5-settings-mascot"),
+            ("Dashboard", "Last Rodeo", "5-last-rodeo"), ("History", "Rodeo Sessions", "5-rodeo-sessions"), ("Settings", "Rodeo Mode", "5-settings-rodeo"),
+            ("My Parts", "Graphics Card", "5-stress-test"), ("History", "Daily Roundups", "5-daily-roundups"), ("Alerts", "Fix My Cooling", "5-dust-check"),
+            ("Dashboard", "Sheriff Badges", "5-badges"), ("Settings", "Mascot and Sounds", "5-settings-mascot"),
         })
         {
             ShowForShot(page, sub);
             await Task.Delay(1200);
             Save(Path.Combine(folder, file + ".png"), this);
         }
+        // The "What's New" pop-up, for the picture only (the user's settings are not changed).
+        var news = WhatsNew.Preview(this);
+        await Task.Delay(1200);
+        Save(Path.Combine(folder, "5-whats-new.png"), news);
+        news.Close();
         // Light theme ("Sagebrush day") and one holiday costume, for the picture only: no setting is saved,
         // and nothing on the PC changes (the holiday comes from a preview, not from the clock).
         var wasLight = Theme.IsLight(_settings.ThemeMode);
