@@ -1,0 +1,34 @@
+name: Layout shots
+on:
+  push:
+    branches: [ci-shots]
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Draw the art
+        working-directory: assets
+        run: |
+          pip install pillow
+          python make_art.py
+      - run: dotnet run --project tests/CowboyCooling.Core.Tests -c Release
+      - run: dotnet publish src/CowboyCooling.App -c Release -o out
+      - name: Take the pictures
+        shell: pwsh
+        run: |
+          $p = Start-Process out/CowboyCooling.exe -ArgumentList '--layout-shots=shots','--no-admin' -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); Write-Host "timeout" }
+          Get-ChildItem shots | Select-Object Name, Length
+          if (Test-Path "$env:LOCALAPPDATA\CowboyCooling\logs") { Copy-Item "$env:LOCALAPPDATA\CowboyCooling\logs" shots/logs -Recurse }
+          if (Test-Path "$env:LOCALAPPDATA\CowboyCooling\crash.log") { Copy-Item "$env:LOCALAPPDATA\CowboyCooling\crash.log" shots/ }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
