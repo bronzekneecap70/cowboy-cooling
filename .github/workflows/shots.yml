@@ -2,6 +2,8 @@ name: Layout shots
 on:
   push:
     branches: [ci-shots]
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: windows-latest
@@ -28,7 +30,11 @@ jobs:
           Get-ChildItem shots | Select-Object Name, Length
           if (Test-Path "$env:LOCALAPPDATA\CowboyCooling\logs") { Copy-Item "$env:LOCALAPPDATA\CowboyCooling\logs" shots/logs -Recurse }
           if (Test-Path "$env:LOCALAPPDATA\CowboyCooling\crash.log") { Copy-Item "$env:LOCALAPPDATA\CowboyCooling\crash.log" shots/ }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots
+      - name: Save the pictures to this branch
+        shell: pwsh
+        run: |
+          git config user.name "Cowboy Cooling"
+          git config user.email "362491531+bronzekneecap70@users.noreply.github.com"
+          git add -f shots
+          git commit -m "Layout pictures"
+          git push origin HEAD:ci-shots
