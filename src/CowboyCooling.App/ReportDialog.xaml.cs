@@ -97,6 +97,7 @@ public partial class ReportDialog : Window
         if (!Filled()) return;
         if (!Network.Check(this, "send your report")) return;
         SendButton.IsEnabled = false;
+        _sending = true;
         try
         {
             var v = Assembly.GetExecutingAssembly().GetName().Version;
@@ -106,6 +107,7 @@ public partial class ReportDialog : Window
                 text = BuildText(),
                 version = $"{v?.Major}.{v?.Minor}.{v?.Build}",
             });
+            if (!IsVisible) return; // closed while it was sent (for example Alt+F4)
             MessageDialog.Show(this, "Sent", "Thank you, partner. Your report arrived in the private inbox.");
             DialogResult = true;
         }
@@ -115,7 +117,11 @@ public partial class ReportDialog : Window
             ErrorText.Visibility = Visibility.Visible;
             SendButton.IsEnabled = true;
         }
+        finally { _sending = false; }
     }
+
+    /// <summary>True while the report is on its way: the window stays open until the relay answers.</summary>
+    private bool _sending;
 
     private void OnCopy(object sender, RoutedEventArgs e)
     {
@@ -134,7 +140,10 @@ public partial class ReportDialog : Window
         DialogResult = true;
     }
 
-    private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
+    private void OnCancel(object sender, RoutedEventArgs e)
+    {
+        if (!_sending) DialogResult = false;
+    }
 
     private void OnDrag(object sender, MouseButtonEventArgs e)
     {
@@ -143,6 +152,6 @@ public partial class ReportDialog : Window
 
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) DialogResult = false;
+        if (e.Key == Key.Escape && !_sending) DialogResult = false;
     }
 }

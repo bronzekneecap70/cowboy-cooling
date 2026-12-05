@@ -89,9 +89,22 @@ public static class MainParts
     private static bool IsSsdName(string name) =>
         name.Contains("SSD", StringComparison.OrdinalIgnoreCase) || name.Contains("Solid", StringComparison.OrdinalIgnoreCase);
 
-    // Intel reports "Core Max" and a distance to TjMax; we keep it simple and use a reported "TjMax" value when present.
-    private static double? ReportedCpuMax(List<SensorReading> list) =>
-        list.FirstOrDefault(r => r.Type == ValueType.Temperature && r.Name.Contains("TjMax", StringComparison.OrdinalIgnoreCase))?.Value;
+    // Intel gives no TjMax sensor, only "CPU Core #N Distance to TjMax" (the gap to the limit, not the limit).
+    // TjMax = core temperature + its distance. A result outside 80-115 °C is not trusted: the general lines apply.
+    private static double? ReportedCpuMax(List<SensorReading> list)
+    {
+        const string suffix = " Distance to TjMax";
+        foreach (var d in list.Where(r => r.Type == ValueType.Temperature && r.Value is >= 0 and < 150
+                                          && r.Name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)))
+        {
+            var coreName = d.Name[..^suffix.Length];
+            var core = list.FirstOrDefault(r => r.Type == ValueType.Temperature && r.Name.Equals(coreName, StringComparison.OrdinalIgnoreCase) && IsReal(r.Value));
+            if (core is null) continue;
+            var tjMax = Math.Round(core.Value!.Value + d.Value!.Value);
+            return tjMax is >= 80 and <= 115 ? tjMax : null;
+        }
+        return null;
+    }
 
     private static MainPart Make(List<SensorReading> list, string kind, string[] tempNames, string loadName, double? reportedMax)
     {

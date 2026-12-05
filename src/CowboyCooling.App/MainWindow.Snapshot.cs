@@ -38,6 +38,8 @@ public partial class MainWindow
         if (_snapshots.Any(x => x.Name == "Before") && _snapshots.Any(x => x.Name == "After") && !ShotsMode) AwardOne("photo");
         Log.Info($"Snapshot saved: {snap.Parts.Count} parts, {snap.Fans.Count} fans");
         Corner.Say(_snapshots.Count > 1 ? "Snapshot saved, partner. Look at History > Snapshots to compare." : "Snapshot saved, partner. Take the next one after the change.");
+        // The tick does not redraw the Snapshots page while no snapshot runs, so show the result now.
+        if (SubTabs.SelectedItem is TabItem { Tag: SubPage { Name: "Snapshots" } }) RenderSelected();
     }
 
     private void StartSnapshot(string name)

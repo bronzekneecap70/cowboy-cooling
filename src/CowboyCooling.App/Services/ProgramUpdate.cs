@@ -9,7 +9,11 @@ using CowboyCooling.Core;
 namespace CowboyCooling.App.Services;
 
 /// <summary>A message for the user when the program cannot update itself.</summary>
-public sealed class UpdateException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class UpdateException(string message, Exception? inner = null) : Exception(message, inner)
+{
+    /// <summary>True when the new version is already in place (only its start failed).</summary>
+    public bool Installed { get; init; }
+}
 
 /// <summary>The newest release, as the relay reports it.</summary>
 public sealed record ProgramRelease(string Version, string? Sha256, long? Size);
@@ -107,7 +111,7 @@ public static class ProgramUpdate
         catch (System.ComponentModel.Win32Exception ex)
         {
             // The new version is in place, so nothing is damaged. Only the start failed (for example antivirus holds the file).
-            throw new UpdateException("The new version is installed, but Windows did not let me start it. Close Cowboy Cooling and start it again.", ex);
+            throw new UpdateException("The new version is installed, but Windows did not let me start it. Close Cowboy Cooling and start it again.", ex) { Installed = true };
         }
     }
 

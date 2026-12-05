@@ -212,7 +212,7 @@ public partial class MainWindow
             return;
         }
         body.Children.Add(Views.Text("–", 36, "MutedBrush", true));
-        if (p.Kind == "cpu" && (!SensorService.HasPawnIo || !SensorService.IsAdmin))
+        if (p.Kind == "cpu" && (!SensorService.HasPawnIo || !SensorService.IsAdmin || !_pawnIoAtStart))
         {
             var line = new DockPanel();
             var info = Views.InfoButton("Why is there no CPU temperature? Click for the fix.");

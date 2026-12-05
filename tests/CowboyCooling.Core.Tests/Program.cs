@@ -133,6 +133,16 @@ static class Tests
             last = next;
         }
     }
+
+    public static void MissingReadingKeepsTheLevelForAShortTime()
+    {
+        var t = new AlertTracker(Gpu);
+        t.Add(95, T0); t.Add(95, T0.AddSeconds(10));
+        Check(t.Level == AlertLevel.Danger, "Danger after 10 s");
+        Check(t.LevelWithoutReading(T0.AddSeconds(11)) == AlertLevel.Danger, "one missing reading keeps Danger");
+        Check(t.LevelWithoutReading(T0.AddSeconds(30)) == AlertLevel.Ok, "a long gap counts as OK");
+        Check(new AlertTracker(Gpu).LevelWithoutReading(T0) == AlertLevel.Ok, "no reading ever: OK");
+    }
 }
 
 static class PartTests
@@ -220,6 +230,20 @@ static class PartTests
         Check(main[1].TempC == 55, "GPU Core, not hot spot");
         Check(main[2].Kind == "nvme" && main[2].TempC == 41, "nvme composite");
         Check(CowboyCooling.Core.Sensors.MainParts.GpuExtras(r).Single().Kind == "gpuHotSpot", "hot spot extra");
+    }
+
+    public static void IntelDistanceToTjMaxIsNotTheLimit()
+    {
+        static CowboyCooling.Core.Sensors.SensorReading T(string id, string name, double v) =>
+            new("cpu0", CowboyCooling.Core.Sensors.PartType.Cpu, "Some CPU", id, CowboyCooling.Core.Sensors.ValueType.Temperature, name, v, v, v);
+        var r = new List<CowboyCooling.Core.Sensors.SensorReading>
+        {
+            T("t1", "CPU Package", 80), T("t2", "CPU Core #1", 78), T("t3", "CPU Core #1 Distance to TjMax", 22), T("t4", "Core Max", 80),
+        };
+        var cpu = CowboyCooling.Core.Sensors.MainParts.Pick(r)[0];
+        Check(cpu.ReportedMaxC == 100, "TjMax = core + distance (100), not the distance (22)");
+        r = new() { T("t1", "CPU Package", 80), T("t3", "CPU Core #1 Distance to TjMax", 22) };
+        Check(CowboyCooling.Core.Sensors.MainParts.Pick(r)[0].ReportedMaxC is null, "no core temperature: no limit from the part");
     }
 
     public static void ZeroDegreesIsNoReading()
@@ -544,6 +568,21 @@ static class CheckupTests
         var f = CowboyCooling.Core.Checkup.CoolingCheckup.Run(new[] { Part("gpu", 40, 2, CowboyCooling.Core.Alerts.AlertLevel.Ok), Part("cpu", 80, 5, CowboyCooling.Core.Alerts.AlertLevel.Warm) },
             new[] { Fan(CowboyCooling.Core.Sensors.PartType.Gpu, 0) });
         Check(!f.Any(x => x.Title.StartsWith("Fan stopped")), "GPU zero-RPM mode is not a problem");
+    }
+
+    public static void CheckupUsesTheGraphicsCardNotTheCpuGraphics()
+    {
+        var igpu = new CowboyCooling.Core.Checkup.CheckPart(new CowboyCooling.Core.Sensors.MainPart("igpu", CowboyCooling.Core.Sensors.PartType.Gpu, "AMD Radeon(TM) Graphics", "gpu", "GPU Core", 50, 5, null), CowboyCooling.Core.Alerts.AlertLevel.Ok, L);
+        var card = new CowboyCooling.Core.Checkup.CheckPart(new CowboyCooling.Core.Sensors.MainPart("card", CowboyCooling.Core.Sensors.PartType.Gpu, "Some RTX card", "gpu", "GPU Core", 88, 99, null), CowboyCooling.Core.Alerts.AlertLevel.Hot, L);
+        var readings = new CowboyCooling.Core.Sensors.SensorReading[]
+        {
+            new("card", CowboyCooling.Core.Sensors.PartType.Gpu, "Some RTX card", "f1", CowboyCooling.Core.Sensors.ValueType.Fan, "GPU Fan 1", 0, 0, 0),
+            new("card", CowboyCooling.Core.Sensors.PartType.Gpu, "Some RTX card", "h1", CowboyCooling.Core.Sensors.ValueType.Temperature, "GPU Hot Spot", 100, 100, 100),
+        };
+        var f = CowboyCooling.Core.Checkup.CoolingCheckup.Run(new[] { igpu, card }, readings);
+        Check(f.Any(x => x.Title.StartsWith("Fan stopped")), "stopped fan on the warm card found");
+        Check(f.Any(x => x.Title.Contains("hot under load")), "the card is hot under load");
+        Check(!f.Any(x => x.Title.Contains("hot spot")), "hot spot 100 vs card core 88 is no finding (not vs the CPU graphics at 50)");
     }
 
     public static void DangerComesFirst()

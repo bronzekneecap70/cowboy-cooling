@@ -73,10 +73,14 @@ public partial class MainWindow
         catch (UpdateException ex)
         {
             Log.Warn("Update failed: " + ex.Message);
-            if (MessageDialog.Ask(this, "Update not done", ex.Message + "\n\nNothing was changed.", "Open the download page", "Close"))
+            if (MessageDialog.Ask(this, "Update not done", ex.Installed ? ex.Message : ex.Message + "\n\nNothing was changed.", "Open the download page", "Close"))
                 ProgramUpdate.OpenDownloadPage();
         }
         catch (RelayException ex) { MessageDialog.Show(this, "Update check failed", ex.Message); }
-        finally { _updating = false; }
+        finally
+        {
+            _updating = false;
+            if (!_exitConfirmed) RenderSelected(); // the update button works again after a failed update
+        }
     }
 }

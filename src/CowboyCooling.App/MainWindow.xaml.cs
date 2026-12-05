@@ -162,6 +162,8 @@ public partial class MainWindow : Window
         var parts = MainParts.Pick(_readings).ToList();
         foreach (var (r, kind) in MainParts.GpuExtras(_readings))
             parts.Add(new MainPart(r.SensorId, PartType.Gpu, r.PartName, kind, r.Name, r.Value, null, null));
+        // The PC slept: the rodeo ends at its last reading, before a new reading moves that time.
+        if (_rodeo.Running && now - _rodeo.Last > RodeoTracker.MaxGap) EndRodeo();
 
         foreach (var p in parts)
         {
@@ -170,7 +172,8 @@ public partial class MainWindow : Window
             var key = p.PartId + "|" + p.Kind;
             if (!_trackers.TryGetValue(key, out var tracker)) _trackers[key] = tracker = new AlertTracker(lines.Lines);
             else tracker.SetLines(lines.Lines);
-            var level = p.TempC is { } t ? tracker.Add(t, now) : AlertLevel.Ok;
+            // A missing reading keeps the last level for a short time: a part in Danger does not drop to OK for one tick.
+            var level = p.TempC is { } t ? tracker.Add(t, now) : tracker.LevelWithoutReading(now);
             if (p.TempC is { } temp)
             {
                 if (!_history.TryGetValue(key, out var h)) _history[key] = h = new List<double>();
@@ -351,6 +354,9 @@ public partial class MainWindow : Window
             "With admin rights I only read more sensors. You can also do this later in Settings > About.",
             "Yes, restart with admin", "Not now", yes => { if (yes) RestartAsAdmin(); });
     }
+
+    /// <summary>PawnIO at the start of the program. The sensors find a PawnIO installed later only after a restart.</summary>
+    private readonly bool _pawnIoAtStart = SensorService.HasPawnIo;
 
     /// <summary>Restarts with admin rights and remembers the choice (owner 2026-12-01), so later starts ask Windows for them too.</summary>
     public void RestartAsAdmin()
@@ -1047,6 +1053,15 @@ public partial class MainWindow : Window
                     "The PawnIO setup is open. Finish it, then click ⓘ on the CPU card again. I restart with admin rights and read the CPU temperature.");
             else
                 MessageDialog.Show(this, "PawnIO was not installed", problem + "\n\nYou can also get it from the PawnIO page: " + PawnIoSetup.Page);
+            return;
+        }
+        if (SensorService.IsAdmin)
+        {
+            // PawnIO came after the start: the sensors find it only at the next start.
+            if (MessageDialog.Ask(this, "No CPU temperature",
+                    "PawnIO is installed now. I find it only when I start again.\n\nClick Restart. I start again with admin rights and read the CPU temperature.",
+                    "Restart", "Close"))
+                RestartAsAdmin();
             return;
         }
         if (MessageDialog.Ask(this, "No CPU temperature",

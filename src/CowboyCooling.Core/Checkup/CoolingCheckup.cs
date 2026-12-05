@@ -29,7 +29,9 @@ public static class CoolingCheckup
         var F = format ?? (c => $"{c:0} °C");
         var found = new List<Finding>();
         var cpu = parts.FirstOrDefault(p => p.Part.Kind == "cpu");
-        var gpu = parts.FirstOrDefault(p => p.Part.Kind == "gpu");
+        // The Graphics Card, not the graphics in the CPU (that one can come first in the list).
+        var gpu = parts.FirstOrDefault(p => p.Part.Kind == "gpu" && !MainParts.IsBuiltInGraphics(p.Part.PartName))
+                  ?? parts.FirstOrDefault(p => p.Part.Kind == "gpu");
         var anyWarm = parts.Any(p => p.Level >= AlertLevel.Warm);
 
         // 1. Danger anywhere: first aid.
@@ -48,7 +50,8 @@ public static class CoolingCheckup
         foreach (var fan in readings.Where(r => r.Type == ValueType.Fan && r.Value is not null && r.Value < 1))
         {
             var gpuFan = fan.Part == PartType.Gpu;
-            if (gpuFan && (gpu is null || gpu.Level < AlertLevel.Warm)) continue;
+            var card = gpuFan ? parts.FirstOrDefault(p => p.Part.Kind == "gpu" && p.Part.PartId == fan.PartId) ?? gpu : null;
+            if (gpuFan && (card is null || card.Level < AlertLevel.Warm)) continue;
             if (!gpuFan && !anyWarm) continue;
             found.Add(new Finding(FindingLevel.Check, $"Fan stopped: {fan.Name}",
                 gpuFan
@@ -94,7 +97,7 @@ public static class CoolingCheckup
 
         // 5. GPU hot spot far above the core.
         if (gpu?.Part.TempC is { } core)
-            foreach (var hs in readings.Where(r => r.Part == PartType.Gpu && r.Type == ValueType.Temperature && r.Value is not null
+            foreach (var hs in readings.Where(r => r.Part == PartType.Gpu && r.PartId == gpu.Part.PartId && r.Type == ValueType.Temperature && r.Value is not null
                                                    && r.Name.Contains("Hot Spot", StringComparison.OrdinalIgnoreCase)))
                 if (hs.Value!.Value - core >= HotSpotGap)
                     found.Add(new Finding(FindingLevel.Check, "Graphics Card hot spot is much hotter than the core",

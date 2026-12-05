@@ -12,6 +12,15 @@ public static class WhatsNew
     /// <summary>The notes for each version, newest first. Keep them short: one line per change.</summary>
     private static readonly (string Version, string[] Lines)[] Notes =
     {
+        ("1.1.1", new[]
+        {
+            "Intel CPUs: the warning lines now use the real temperature limit of the CPU. Before, some Intel PCs showed a false Danger.",
+            "Fix My Cooling now checks the Graphics Card, not the graphics in the CPU.",
+            "One missing sensor reading no longer drops a hot part to OK (the fans stay at full speed).",
+            "Rodeo Mode: a game left open while the PC sleeps no longer counts the sleep as play time.",
+            "Snapshots: the page shows the new snapshot at once, without a tab change.",
+            "Smaller fixes: the update button works again after a failed update, PawnIO installed with admin rights offers a restart, and Report a Bug stays open until the report is sent.",
+        }),
         ("1.1.0", new[]
         {
             "Rodeo Mode: I find your game on this PC, record the temperatures while you play, and show a short report after the game (Dashboard > Last Rodeo).",

@@ -22,6 +22,16 @@ public sealed class AlertTracker
 
     public AlertLevel Level { get; private set; } = AlertLevel.Ok;
 
+    /// <summary>The time of the last reading.</summary>
+    public DateTime? LastReading { get; private set; }
+
+    /// <summary>
+    /// The level when no reading came in. A short gap keeps the last level (a part in Danger does not drop to OK
+    /// for one missing reading); after <see cref="RiseDelay"/> without readings the part counts as OK again.
+    /// </summary>
+    public AlertLevel LevelWithoutReading(DateTime at) =>
+        LastReading is { } last && at - last <= RiseDelay ? Level : AlertLevel.Ok;
+
     /// <summary>Changes the lines (the user edited them in Settings). The current level stays until the next reading.</summary>
     public void SetLines(ThresholdSet lines)
     {
@@ -32,6 +42,7 @@ public sealed class AlertTracker
     /// <summary>Adds one reading and returns the level after it.</summary>
     public AlertLevel Add(double celsius, DateTime at)
     {
+        LastReading = at;
         var raw = _lines.LevelFor(celsius);
 
         if (raw > Level)

@@ -1,5 +1,18 @@
 # Change log
 
+## 1.1.1
+
+Fixes after a full review.
+
+- Intel CPUs: the warning lines use the real CPU limit (core temperature + distance to TjMax). Before, the distance was taken as the limit, which gave a false Danger and full fan speed under load.
+- Fix My Cooling checks the Graphics Card, not the graphics in the CPU (fan stopped, hot under load, hot spot).
+- One missing sensor reading keeps the last level for up to 10 seconds. A Hot or Danger part no longer drops to OK for one tick (fans stay at full speed, no repeated alerts).
+- Rodeo Mode: a session that spans sleep ends at its last reading.
+- Snapshots: the page shows the result when the snapshot is done.
+- The update button works again after a failed update. The error no longer says "Nothing was changed" when the new version is already in place.
+- PawnIO installed while Cowboy Cooling runs with admin rights: the CPU card offers a restart.
+- Report a Bug: Cancel waits until the report is sent (no error pop-up).
+
 ## 1.1.0
 
 - New: Rodeo Mode, Graphics Card stress test, Daily Roundup and Dust Check (they were "Coming soon" in 1.0).
