@@ -1,5 +1,12 @@
 # Change log
 
+## 1.1.2
+
+Security fix.
+
+- Install PawnIO: the downloaded setup goes into a new folder with a random name and stays locked from the signature check until Windows starts it. Before, another program on the PC could swap the checked file in that short time, and with admin rights on, the swapped file would start with admin rights.
+- Install PawnIO: the signer check compares the organization name exactly (before, a longer name that starts with "namazso" also passed).
+
 ## 1.1.1
 
 Fixes after a full review.
