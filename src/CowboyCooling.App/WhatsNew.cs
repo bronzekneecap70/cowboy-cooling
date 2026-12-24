@@ -12,6 +12,10 @@ public static class WhatsNew
     /// <summary>The notes for each version, newest first. Keep them short: one line per change.</summary>
     private static readonly (string Version, string[] Lines)[] Notes =
     {
+        ("1.1.2", new[]
+        {
+            "Safety fix: Install PawnIO now locks the downloaded setup file from the signature check until it starts, so no other program can swap it, and it checks the signer's name exactly.",
+        }),
         ("1.1.1", new[]
         {
             "Intel CPUs: the warning lines now use the real temperature limit of the CPU. Before, some Intel PCs showed a false Danger.",
